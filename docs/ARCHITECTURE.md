@@ -26,7 +26,7 @@ flowchart TD
 | Project | Contains | Depends on |
 |---|---|---|
 | `MobileHomes.Domain` | Entities, value objects, enums, domain rules. No packages. | nothing |
-| `MobileHomes.Application` | Use-case services (`LotService`, `ResidentService`), DTOs, validation, CSV import parsing, interfaces: repositories, `IQueryRunner`, `IUnitOfWork`, `IFileStorage`, `ICurrentUser`, `IClock` | Domain |
+| `MobileHomes.Application` | Use-case services (`LotService`, `ResidentService`, `UserService`, `NoteService`, `NoteCategoryService`), DTOs, validation, CSV import parsing, interfaces: repositories, `IQueryRunner`, `IUnitOfWork`, `IFileStorage`, `ICurrentUser`, `IClock` | Domain |
 | `MobileHomes.Infrastructure` | `AppDbContext` (EF Core + Identity), `AppUser` and `IdentityService` (`Identity/`), entity configurations, migrations (`Persistence/Migrations`), repository implementations, `LocalFileStorage` | Application |
 | `MobileHomes.Api` | Minimal API endpoint groups under `/api` (`Endpoints/`), auth endpoints, cookie and policy setup and the `create-owner` command (`Auth/`), exception → ProblemDetails mapping, DI wiring (`AppSetup`), serves the SPA | Application, Infrastructure |
 | `MobileHomes.Web` | React pages (`pages/`), components, typed API client (`api.ts`), Dutch UI texts (`texts/nl.ts`) | the API over HTTP |
@@ -113,6 +113,7 @@ classDiagram
     }
     class Note {
         +Guid Id
+        +DateTimeOffset OccurredAt
         +DateTimeOffset CreatedAt
         +string AuthorUserId
         +Guid? LotId
@@ -120,11 +121,32 @@ classDiagram
         +Guid CategoryId
         +string Text
         +NoteStatus? Status
-        +ChangeStatus(status)
+        +DateTimeOffset? EditedAt
+        +string? EditedByUserId
+        +DateTimeOffset? VoidedAt
+        +string? VoidedByUserId
+        +string? VoidReason
+        +Create(content, status, author, now)$
+        +Edit(content, user, now)
+        +AddFollowUp(text, newStatus, user, now)
+        +Void(reason, user, now)
+    }
+    class NoteFollowUp {
+        +Guid Id
+        +DateTimeOffset CreatedAt
+        +string AuthorUserId
+        +string? Text
+        +NoteStatus? OldStatus
+        +NoteStatus? NewStatus
     }
     class NoteCategory {
         +Guid Id
         +string Name
+        +string NormalizedName
+        +bool IsActive
+        +Rename(name)
+        +Hide()
+        +Show()
     }
     class GroundTenure {
         <<enumeration>>
@@ -151,6 +173,7 @@ classDiagram
     Lot "1" --> "0..*" Document
     Document "0..*" --> "0..1" Resident
     Document "0..*" --> "1" DocumentType
+    Note "1" *-- "0..*" NoteFollowUp : follow-ups
     Note "0..*" --> "0..1" Lot
     Note "0..*" --> "0..1" Resident
     Note "0..*" --> "1" NoteCategory
@@ -167,6 +190,12 @@ Notes on the model:
   the ground differently from the previous one.
 - `Note.Status == null` means the note is informational. Assignment (planned later)
   will be an extra nullable `AssignedToUserId`.
+- `Note` is the aggregate root for its follow-ups. Notes are never deleted: they can
+  be edited (editor and time are kept) or voided with a reason; a void note is
+  read-only. A follow-up has text and/or a status change and records old → new.
+- `OccurredAt` (date of contact) defaults to now, may be earlier, not later than now
+  + 5 minutes. All note times are stored in UTC (Npgsql requires UTC for
+  `timestamptz`).
 - Users and roles are Identity types in Infrastructure. The domain only stores user
   ids (`AuthorUserId`, `UploadedByUserId`).
 - `NoteCategory` and `DocumentType` are created by users as they go.
@@ -180,6 +209,9 @@ Notes on the model:
 | `Occupancies` | owned by `Lot`; partial unique index `IX_Occupancies_LotId_Current` on `LotId WHERE "EndDate" IS NULL`, so the database enforces one current occupancy per lot |
 | `OccupancyResidents` | owned by `Occupancy`; FK to `Residents` with `RESTRICT` |
 | `Residents` | `Address_*` columns (EF complex type), `PhoneNumbers` as a `jsonb` array (EF complex collection) |
+| `NoteCategories` | unique index on `NormalizedName` (upper case), so names are unique case-insensitively |
+| `Notes` | FKs to `Lots`, `Residents`, `NoteCategories` and users with `RESTRICT`; indexes on `OccurredAt` and `Status` |
+| `NoteFollowUps` | owned by `Note` |
 
 - Ids are `Guid.CreateVersion7()` generated in the domain (`ValueGeneratedNever`).
 - Enums are stored as text.
@@ -217,7 +249,7 @@ Notes on the model:
 |---|---|---|
 | `LoggedIn` | any logged-in user, also with a temporary password | `/api/auth/me`, `logout`, `change-password` |
 | `CanRead` | Owner, Staff, Helper | All GET endpoints, downloading documents |
-| `CanWriteNotes` | Owner, Staff, Helper | Creating notes and note categories (notes feature) |
+| `CanWriteNotes` | Owner, Staff, Helper | Creating and editing own notes, follow-ups (incl. status changes), new note categories |
 | `CanEdit` | Owner, Staff | Everything else that changes data, user management |
 
 - The fallback policy requires a logged-in user, so an endpoint without a policy is
@@ -245,9 +277,16 @@ Notes on the model:
 3. Downloads go through the API (`CanRead`), never through a public file URL.
 
 **Write a note**
-1. Any role posts to `POST /api/notes` with optional lot, optional resident, category
-   (existing or new name), text and optional status.
-2. `NoteService` sets `CreatedAt` and `AuthorUserId` from `IClock` and `ICurrentUser`.
+1. Any role posts to `POST /api/notes` with optional date of contact, optional lot
+   number, optional resident, category (existing id or a new name), text and optional
+   status.
+2. `NoteService` checks lot, resident and category, finds or creates the category
+   (case-insensitive; a hidden one with that name is shown again), and sets
+   `CreatedAt` and `AuthorUserId` from `IClock` and `ICurrentUser`.
+3. Follow-ups (`POST /api/notes/{id}/follow-ups`) are open to every role. Editing is
+   allowed for the author and for Owner/Staff (`note.edit_forbidden` otherwise).
+   Voiding is `CanEdit` only; void notes are hidden from the list unless asked for.
+4. A lot with notes cannot be deleted (`lot.has_notes`).
 
 **Import the spreadsheet (one-off)**
 1. Owner/Staff uploads the spreadsheet saved as CSV.

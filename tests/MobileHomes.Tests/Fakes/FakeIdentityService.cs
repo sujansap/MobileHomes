@@ -88,6 +88,13 @@ internal sealed class FakeIdentityService : IIdentityService
         return Task.CompletedTask;
     }
 
+    public Task<IReadOnlyDictionary<string, string>> GetDisplayNamesAsync(IEnumerable<string> ids, CancellationToken ct)
+    {
+        var wanted = ids.ToHashSet();
+        return Task.FromResult<IReadOnlyDictionary<string, string>>(
+            Users.Where(u => wanted.Contains(u.Id)).ToDictionary(u => u.Id, u => u.DisplayName));
+    }
+
     private User Require(string id) =>
         Users.SingleOrDefault(u => u.Id == id) ?? throw new NotFoundException("user.not_found", "not found");
 
@@ -98,4 +105,6 @@ internal sealed class FakeIdentityService : IIdentityService
 internal sealed class FakeCurrentUser : ICurrentUser
 {
     public string? Id { get; set; }
+
+    public string? Role { get; set; }
 }

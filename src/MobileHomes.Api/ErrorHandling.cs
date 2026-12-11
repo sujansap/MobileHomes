@@ -17,6 +17,7 @@ internal sealed class AppExceptionHandler(IProblemDetailsService problemDetails)
         {
             NotFoundException e => (StatusCodes.Status404NotFound, e.Code),
             ConflictException e => (StatusCodes.Status409Conflict, e.Code),
+            ForbiddenException e => (StatusCodes.Status403Forbidden, e.Code),
             ValidationException e => (StatusCodes.Status400BadRequest, e.Code),
             DomainException e => (StatusCodes.Status400BadRequest, e.Code),
             BadHttpRequestException => (StatusCodes.Status400BadRequest, "request.invalid"),

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using MobileHomes.Application.Users;
 using AppRoles = MobileHomes.Application.Users.Roles;
 using MobileHomes.Domain.Lots;
+using MobileHomes.Domain.Notes;
 using MobileHomes.Domain.Residents;
 using MobileHomes.Infrastructure.Identity;
 
@@ -13,6 +14,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
 {
     public DbSet<Lot> Lots => Set<Lot>();
     public DbSet<Resident> Residents => Set<Resident>();
+    public DbSet<Note> Notes => Set<Note>();
+    public DbSet<NoteCategory> NoteCategories => Set<NoteCategory>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

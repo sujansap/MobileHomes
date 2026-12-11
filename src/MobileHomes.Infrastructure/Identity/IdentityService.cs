@@ -99,6 +99,19 @@ internal sealed class IdentityService(UserManager<AppUser> users, TimeProvider c
         Check(await users.UpdateSecurityStampAsync(user)); // ends existing sessions
     }
 
+    public async Task<IReadOnlyDictionary<string, string>> GetDisplayNamesAsync(IEnumerable<string> ids, CancellationToken ct)
+    {
+        var idList = ids.Distinct().ToList();
+        if (idList.Count == 0)
+        {
+            return new Dictionary<string, string>();
+        }
+
+        return await users.Users
+            .Where(u => idList.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => u.DisplayName, ct);
+    }
+
     private async Task<AppUser> RequireAsync(string id) =>
         await users.FindByIdAsync(id) ?? throw new NotFoundException("user.not_found", "User not found.");
 

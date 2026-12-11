@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261211143614_AddIdentity";
+    public override string LastMigrationId => "20261211150818_AddNotes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -197,6 +197,102 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Lots");
+            });
+
+        modelBuilder.Entity("MobileHomes.Domain.Notes.Note", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("AuthorUserId")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid>("CategoryId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset?>("EditedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("EditedByUserId")
+                    .HasColumnType("text");
+
+                b.Property<Guid?>("LotId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("OccurredAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("ResidentId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Status")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<string>("Text")
+                    .IsRequired()
+                    .HasMaxLength(4000)
+                    .HasColumnType("character varying(4000)");
+
+                b.Property<string>("VoidReason")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTimeOffset?>("VoidedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("VoidedByUserId")
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AuthorUserId");
+
+                b.HasIndex("CategoryId");
+
+                b.HasIndex("EditedByUserId");
+
+                b.HasIndex("LotId");
+
+                b.HasIndex("OccurredAt");
+
+                b.HasIndex("ResidentId");
+
+                b.HasIndex("Status");
+
+                b.HasIndex("VoidedByUserId");
+
+                b.ToTable("Notes");
+            });
+
+        modelBuilder.Entity("MobileHomes.Domain.Notes.NoteCategory", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("NormalizedName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("NormalizedName")
+                    .IsUnique();
+
+                b.ToTable("NoteCategories");
             });
 
         modelBuilder.Entity("MobileHomes.Domain.Residents.Resident", b =>
@@ -469,6 +565,88 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.Navigation("Occupancies");
+            });
+
+        modelBuilder.Entity("MobileHomes.Domain.Notes.Note", b =>
+            {
+                b.HasOne("MobileHomes.Infrastructure.Identity.AppUser", null)
+                    .WithMany()
+                    .HasForeignKey("AuthorUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("MobileHomes.Domain.Notes.NoteCategory", null)
+                    .WithMany()
+                    .HasForeignKey("CategoryId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("MobileHomes.Infrastructure.Identity.AppUser", null)
+                    .WithMany()
+                    .HasForeignKey("EditedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("MobileHomes.Domain.Lots.Lot", null)
+                    .WithMany()
+                    .HasForeignKey("LotId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("MobileHomes.Domain.Residents.Resident", null)
+                    .WithMany()
+                    .HasForeignKey("ResidentId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("MobileHomes.Infrastructure.Identity.AppUser", null)
+                    .WithMany()
+                    .HasForeignKey("VoidedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.OwnsMany("MobileHomes.Domain.Notes.NoteFollowUp", "FollowUps", b1 =>
+                    {
+                        b1.Property<Guid>("Id")
+                            .HasColumnType("uuid");
+
+                        b1.Property<string>("AuthorUserId")
+                            .IsRequired()
+                            .HasColumnType("text");
+
+                        b1.Property<DateTimeOffset>("CreatedAt")
+                            .HasColumnType("timestamp with time zone");
+
+                        b1.Property<string>("NewStatus")
+                            .HasMaxLength(20)
+                            .HasColumnType("character varying(20)");
+
+                        b1.Property<Guid>("NoteId")
+                            .HasColumnType("uuid");
+
+                        b1.Property<string>("OldStatus")
+                            .HasMaxLength(20)
+                            .HasColumnType("character varying(20)");
+
+                        b1.Property<string>("Text")
+                            .HasMaxLength(4000)
+                            .HasColumnType("character varying(4000)");
+
+                        b1.HasKey("Id");
+
+                        b1.HasIndex("AuthorUserId");
+
+                        b1.HasIndex("NoteId");
+
+                        b1.ToTable("NoteFollowUps");
+
+                        b1.HasOne("MobileHomes.Infrastructure.Identity.AppUser", null)
+                            .WithMany()
+                            .HasForeignKey("AuthorUserId")
+                            .OnDelete(DeleteBehavior.Restrict)
+                            .IsRequired();
+
+                        b1.WithOwner()
+                            .HasForeignKey("NoteId");
+                    });
+
+                b.Navigation("FollowUps");
             });
 #pragma warning restore 612, 618
     }

@@ -16,7 +16,10 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<ILotRepository, LotRepository>();
         services.AddScoped<IResidentRepository, ResidentRepository>();
+        services.AddScoped<INoteRepository, NoteRepository>();
+        services.AddScoped<INoteCategoryRepository, NoteCategoryRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<IQueryRunner, EfQueryRunner>();
         services.AddScoped<IIdentityService, IdentityService>();
         services.TryAddSingleton(TimeProvider.System);

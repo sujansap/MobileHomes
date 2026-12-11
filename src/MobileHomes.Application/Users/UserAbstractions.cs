@@ -38,10 +38,16 @@ public interface IIdentityService
     Task<bool> CheckPasswordAsync(string id, string password, CancellationToken ct);
 
     Task SetActiveAsync(string id, bool active, CancellationToken ct);
+
+    /// <summary>Display names by user id; unknown ids are left out.</summary>
+    Task<IReadOnlyDictionary<string, string>> GetDisplayNamesAsync(IEnumerable<string> ids, CancellationToken ct);
 }
 
 /// <summary>The logged-in user of the current request, if any.</summary>
 public interface ICurrentUser
 {
     string? Id { get; }
+
+    /// <summary>One of <see cref="Roles"/>, or null when not logged in.</summary>
+    string? Role { get; }
 }

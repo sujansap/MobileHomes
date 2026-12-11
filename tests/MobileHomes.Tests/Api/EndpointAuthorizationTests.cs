@@ -79,6 +79,31 @@ public class EndpointAuthorizationTests
             Assert.Single(PoliciesOf(e))));
     }
 
+    [Theory]
+    [InlineData("GET /api/notes/", Policies.CanRead)]
+    [InlineData("GET /api/notes/{id:guid}", Policies.CanRead)]
+    [InlineData("POST /api/notes/", Policies.CanWriteNotes)]
+    [InlineData("PUT /api/notes/{id:guid}", Policies.CanWriteNotes)]
+    [InlineData("POST /api/notes/{id:guid}/follow-ups", Policies.CanWriteNotes)]
+    [InlineData("POST /api/notes/{id:guid}/void", Policies.CanEdit)]
+    [InlineData("GET /api/note-categories/", Policies.CanRead)]
+    [InlineData("POST /api/note-categories/", Policies.CanWriteNotes)]
+    [InlineData("PUT /api/note-categories/{id:guid}", Policies.CanEdit)]
+    public void Note_endpoints_use_the_planned_policy(string endpoint, string policy)
+    {
+        var e = Assert.Single(Endpoints, x => Name(x) == endpoint);
+
+        Assert.Equal(policy, Assert.Single(PoliciesOf(e)));
+    }
+
+    [Fact]
+    public void All_note_endpoints_are_covered()
+    {
+        var count = Endpoints.Count(e => e.RoutePattern.RawText!.StartsWith("/api/note", StringComparison.Ordinal));
+
+        Assert.Equal(9, count);
+    }
+
     [Fact]
     public void User_management_uses_CanEdit()
     {

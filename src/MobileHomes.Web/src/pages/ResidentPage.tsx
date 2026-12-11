@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { api, type ResidentDetail } from '../api'
 import { useCanEdit } from '../authContext'
 import { ErrorMessage } from '../components/common'
+import { NotesSection } from '../components/NoteList'
 import { useLoad } from '../hooks'
 import { ResidentFields } from '../components/ResidentFields'
 import { emptyResident, fromDetail, toInput, type ResidentFormValue } from '../residentForm'
@@ -87,6 +88,8 @@ export function ResidentPage() {
           </li>
         ))}
       </ul>
+
+      <NotesSection residentId={resident.id} />
     </section>
   )
 }

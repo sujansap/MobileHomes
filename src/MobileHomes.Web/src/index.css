@@ -213,17 +213,29 @@ legend {
 .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
   margin-bottom: 1rem;
 }
 
-.filters input {
-  flex: 1 1 16rem;
+/* Only the search box grows; every other control keeps its natural size. */
+.filters > * {
+  flex: 0 0 auto;
+}
+
+.filters input,
+.filters select {
   width: auto;
 }
 
-.filters select {
-  width: auto;
+.filters input[type='search'] {
+  flex: 1 1 16rem;
+}
+
+.filters label {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
 }
 
 .back {
@@ -483,4 +495,83 @@ tr.inactive td {
     gap: 0.25rem;
     margin-left: 0;
   }
+}
+
+/* Notes */
+ul.notes {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+ul.notes li {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+ul.notes li:last-child {
+  border-bottom: none;
+}
+
+ul.notes li.void {
+  opacity: 0.6;
+}
+
+.note-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.note-text {
+  display: block;
+  margin: 0.2rem 0;
+  font-weight: 500;
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+.badge-info {
+  background: #eceff3;
+  color: var(--text);
+}
+
+.badge-done {
+  background: #e3f1ec;
+  color: var(--accent);
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1.5rem 0 0.5rem;
+}
+
+.section-header h2 {
+  margin: 0;
+}
+
+.field-label {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.filters .lot-filter {
+  width: 8rem;
+}
+
+.primary-link {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
 }
