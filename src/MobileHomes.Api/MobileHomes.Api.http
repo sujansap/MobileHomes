@@ -1,0 +1,11 @@
+@MobileHomes.Api_HostAddress = http://localhost:5165
+
+GET {{MobileHomes.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{MobileHomes.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

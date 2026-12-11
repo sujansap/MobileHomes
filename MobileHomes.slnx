@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MobileHomes.Api/MobileHomes.Api.csproj" />
+    <Project Path="src/MobileHomes.Application/MobileHomes.Application.csproj" />
+    <Project Path="src/MobileHomes.Domain/MobileHomes.Domain.csproj" />
+    <Project Path="src/MobileHomes.Infrastructure/MobileHomes.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MobileHomes.Tests/MobileHomes.Tests.csproj" />
+  </Folder>
+</Solution>
