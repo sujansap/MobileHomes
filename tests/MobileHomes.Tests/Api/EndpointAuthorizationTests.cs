@@ -1,0 +1,101 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
+using MobileHomes.Api;
+using MobileHomes.Application.Users;
+
+namespace MobileHomes.Tests.Api;
+
+/// <summary>
+/// Checks the authorization metadata of every endpoint, so a new endpoint without the
+/// right policy fails here. Builds the real app; no database connection is opened.
+/// </summary>
+public class EndpointAuthorizationTests
+{
+    private static readonly IReadOnlyList<RouteEndpoint> Endpoints = BuildEndpoints();
+
+    private static List<RouteEndpoint> BuildEndpoints()
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
+        builder.Configuration["ConnectionStrings:Default"] = "Host=unused;Database=unused";
+        builder.AddMobileHomes();
+        var app = builder.Build();
+        app.UseMobileHomes();
+
+        return ((IEndpointRouteBuilder)app).DataSources
+            .SelectMany(d => d.Endpoints)
+            .OfType<RouteEndpoint>()
+            .Where(e => e.RoutePattern.RawText!.StartsWith("/api/", StringComparison.Ordinal))
+            .ToList();
+    }
+
+    private static string Method(RouteEndpoint e) =>
+        e.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods.Single();
+
+    private static string Name(RouteEndpoint e) => $"{Method(e)} {e.RoutePattern.RawText}";
+
+    private static IReadOnlyList<string?> PoliciesOf(RouteEndpoint e) =>
+        e.Metadata.GetOrderedMetadata<IAuthorizeData>().Select(a => a.Policy).ToList();
+
+    private static bool IsAnonymous(RouteEndpoint e) => e.Metadata.GetMetadata<IAllowAnonymous>() is not null;
+
+    [Fact]
+    public void Endpoints_were_found()
+    {
+        Assert.Contains(Endpoints, e => Name(e) == "GET /api/lots/");
+        Assert.Contains(Endpoints, e => Name(e) == "POST /api/users/");
+    }
+
+    [Fact]
+    public void Only_login_is_anonymous()
+    {
+        var anonymous = Endpoints.Where(IsAnonymous).Select(Name);
+
+        Assert.Equal(["POST /api/auth/login"], anonymous);
+    }
+
+    [Fact]
+    public void Every_other_endpoint_has_exactly_one_policy()
+    {
+        var wrong = Endpoints
+            .Where(e => !IsAnonymous(e))
+            .Where(e => PoliciesOf(e) is not [{ Length: > 0 }])
+            .Select(Name)
+            .ToList();
+
+        Assert.Empty(wrong);
+    }
+
+    [Fact]
+    public void Lot_and_resident_reads_use_CanRead_and_changes_use_CanEdit()
+    {
+        var data = Endpoints.Where(e =>
+            e.RoutePattern.RawText!.StartsWith("/api/lots", StringComparison.Ordinal)
+            || e.RoutePattern.RawText!.StartsWith("/api/residents", StringComparison.Ordinal)).ToList();
+
+        Assert.NotEmpty(data);
+        Assert.All(data, e => Assert.Equal(
+            Method(e) == "GET" ? Policies.CanRead : Policies.CanEdit,
+            Assert.Single(PoliciesOf(e))));
+    }
+
+    [Fact]
+    public void User_management_uses_CanEdit()
+    {
+        var users = Endpoints.Where(e => e.RoutePattern.RawText!.StartsWith("/api/users", StringComparison.Ordinal)).ToList();
+
+        Assert.Equal(6, users.Count);
+        Assert.All(users, e => Assert.Equal(Policies.CanEdit, Assert.Single(PoliciesOf(e))));
+    }
+
+    [Fact]
+    public void Auth_endpoints_only_need_a_login()
+    {
+        var auth = Endpoints
+            .Where(e => e.RoutePattern.RawText!.StartsWith("/api/auth", StringComparison.Ordinal) && !IsAnonymous(e))
+            .ToList();
+
+        Assert.Equal(3, auth.Count);
+        Assert.All(auth, e => Assert.Equal(Policies.LoggedIn, Assert.Single(PoliciesOf(e))));
+    }
+}

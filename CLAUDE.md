@@ -9,6 +9,7 @@ documents and a notes logbook. .NET 11, C# 15, ASP.NET Core Web API, PostgreSQL
 - Build: `dotnet build`
 - Test: `dotnet test`
 - Run API: `dotnet run --project src/MobileHomes.Api`
+- First Owner account: `dotnet run --project src/MobileHomes.Api -- create-owner <email> "<name>"`
 - Run frontend: `cd src/MobileHomes.Web && npm run dev` (proxies `/api` to the API)
 - Build frontend: `cd src/MobileHomes.Web && npm run build`
 - Migration: `dotnet ef migrations add <Name> --project src/MobileHomes.Infrastructure --startup-project src/MobileHomes.Api`
@@ -37,5 +38,7 @@ See docs/ARCHITECTURE.md for the domain model and decisions.
 - UI texts are Dutch and live in one texts file in the SPA, not inline.
 - Uploaded files go through `IFileStorage`, never into the database; downloads
   only through authorized API endpoints.
-- Endpoints use the policies `CanRead`, `CanWriteNotes`, `CanEdit` (see ARCHITECTURE.md).
+- Every endpoint gets a policy from `Policies` (`CanRead` for GET, `CanEdit` for
+  changes; see ARCHITECTURE.md). `EndpointAuthorizationTests` must be updated for new
+  endpoint groups. Hide UI actions with `useCanEdit()`.
 - Secrets (connection strings) in user secrets or environment variables, never in appsettings.

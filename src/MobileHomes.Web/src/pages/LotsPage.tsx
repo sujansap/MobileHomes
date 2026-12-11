@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api, type GroundTenure, type LotStatus } from '../api'
+import { useCanEdit } from '../authContext'
 import { ErrorMessage, Pager } from '../components/common'
 import { useLoad } from '../hooks'
 import { nl } from '../texts/nl'
@@ -15,6 +16,7 @@ export function LotsPage() {
   const page = Number(params.get('pagina') ?? '1')
   const [searchInput, setSearchInput] = useState(search)
   const [panel, setPanel] = useState<'none' | 'one' | 'range'>('none')
+  const canEdit = useCanEdit()
 
   const { data, error, reload } = useLoad(
     () => api.lots.list({ search, status, tenure, page }),
@@ -35,14 +37,16 @@ export function LotsPage() {
     <section>
       <header className="page-header">
         <h1>{t.lots}</h1>
-        <div className="actions">
-          <button type="button" onClick={() => setPanel(panel === 'one' ? 'none' : 'one')}>
-            {t.add}
-          </button>
-          <button type="button" onClick={() => setPanel(panel === 'range' ? 'none' : 'range')}>
-            {t.addRange}
-          </button>
-        </div>
+        {canEdit && (
+          <div className="actions">
+            <button type="button" onClick={() => setPanel(panel === 'one' ? 'none' : 'one')}>
+              {t.add}
+            </button>
+            <button type="button" onClick={() => setPanel(panel === 'range' ? 'none' : 'range')}>
+              {t.addRange}
+            </button>
+          </div>
+        )}
       </header>
 
       {panel === 'one' && <AddLotForm onDone={() => setPanel('none')} />}

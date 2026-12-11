@@ -15,12 +15,18 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Part of the .NET SDK (not a NuGet package); needed to build the API endpoints in tests. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\MobileHomes.Domain\MobileHomes.Domain.csproj" />
     <ProjectReference Include="..\..\src\MobileHomes.Application\MobileHomes.Application.csproj" />
+    <ProjectReference Include="..\..\src\MobileHomes.Api\MobileHomes.Api.csproj" />
   </ItemGroup>
 
 </Project>

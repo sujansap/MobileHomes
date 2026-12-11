@@ -1,12 +1,19 @@
 import { useState } from 'react'
 import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes } from 'react-router'
+import { useAuth, useCanEdit } from './authContext'
+import { AuthProvider } from './components/AuthProvider'
+import { ChangePasswordPage } from './pages/ChangePasswordPage'
+import { LoginPage } from './pages/LoginPage'
 import { LotPage } from './pages/LotPage'
 import { LotsPage } from './pages/LotsPage'
 import { NewResidentPage, ResidentPage } from './pages/ResidentPage'
 import { ResidentsPage } from './pages/ResidentsPage'
+import { UsersPage } from './pages/UsersPage'
 import { nl } from './texts/nl'
 
 function Layout() {
+  const { user, logout } = useAuth()
+  const canEdit = useCanEdit()
   const [menuOpen, setMenuOpen] = useState(false)
   const close = () => setMenuOpen(false)
 
@@ -29,6 +36,22 @@ function Layout() {
           <NavLink to="/bewoners" onClick={close}>
             {nl.nav.residents}
           </NavLink>
+          {canEdit && (
+            <NavLink to="/gebruikers" onClick={close}>
+              {nl.nav.users}
+            </NavLink>
+          )}
+          <span className="nav-user">
+            <span className="nav-name">
+              {user?.displayName} ({user ? nl.roles[user.role] : ''})
+            </span>
+            <NavLink to="/wachtwoord" onClick={close}>
+              {nl.nav.changePassword}
+            </NavLink>
+            <button type="button" className="nav-logout" onClick={logout}>
+              {nl.nav.logout}
+            </button>
+          </span>
         </div>
       </nav>
       <main>
@@ -38,20 +61,36 @@ function Layout() {
   )
 }
 
+function Gate() {
+  const { user } = useAuth()
+
+  if (user === undefined) return <p className="narrow">{nl.app.loading}</p>
+  if (user === null) return <LoginPage />
+  if (user.mustChangePassword) return <ChangePasswordPage forced />
+
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Navigate to="/standplaatsen" replace />} />
+        <Route path="standplaatsen" element={<LotsPage />} />
+        <Route path="standplaatsen/:number" element={<LotPage />} />
+        <Route path="bewoners" element={<ResidentsPage />} />
+        <Route path="bewoners/nieuw" element={<NewResidentPage />} />
+        <Route path="bewoners/:id" element={<ResidentPage />} />
+        <Route path="gebruikers" element={<UsersPage />} />
+        <Route path="wachtwoord" element={<ChangePasswordPage />} />
+        <Route path="*" element={<p>{nl.app.notFound}</p>} />
+      </Route>
+    </Routes>
+  )
+}
+
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route index element={<Navigate to="/standplaatsen" replace />} />
-          <Route path="standplaatsen" element={<LotsPage />} />
-          <Route path="standplaatsen/:number" element={<LotPage />} />
-          <Route path="bewoners" element={<ResidentsPage />} />
-          <Route path="bewoners/nieuw" element={<NewResidentPage />} />
-          <Route path="bewoners/:id" element={<ResidentPage />} />
-          <Route path="*" element={<p>{nl.app.notFound}</p>} />
-        </Route>
-      </Routes>
+      <AuthProvider>
+        <Gate />
+      </AuthProvider>
     </BrowserRouter>
   )
 }

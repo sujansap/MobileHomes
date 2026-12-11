@@ -1,0 +1,52 @@
+using System.Text.Json.Serialization;
+using MobileHomes.Api.Auth;
+using MobileHomes.Api.Endpoints;
+using MobileHomes.Application.Lots;
+using MobileHomes.Application.Residents;
+using MobileHomes.Application.Users;
+using MobileHomes.Infrastructure;
+
+namespace MobileHomes.Api;
+
+/// <summary>Service registration and endpoint mapping, shared by Program and the tests.</summary>
+public static class AppSetup
+{
+    public static WebApplicationBuilder AddMobileHomes(this WebApplicationBuilder builder)
+    {
+        var connectionString = builder.Configuration.GetConnectionString("Default")
+            ?? throw new InvalidOperationException(
+                "Connection string 'Default' is missing. Set it with user secrets or the ConnectionStrings__Default environment variable.");
+
+        builder.Services.AddInfrastructure(connectionString);
+        builder.Services.AddMobileHomesAuth(builder.Environment);
+        builder.Services.AddScoped<LotService>();
+        builder.Services.AddScoped<ResidentService>();
+        builder.Services.AddScoped<UserService>();
+
+        builder.Services.AddProblemDetails();
+        builder.Services.AddExceptionHandler<AppExceptionHandler>();
+        builder.Services.ConfigureHttpJsonOptions(options =>
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+        builder.Services.AddOpenApi();
+        return builder;
+    }
+
+    public static WebApplication UseMobileHomes(this WebApplication app)
+    {
+        app.UseExceptionHandler();
+        app.UseStatusCodePages();
+        app.UseAuthentication();
+        app.UseAuthorization();
+
+        if (app.Environment.IsDevelopment())
+        {
+            app.MapOpenApi().AllowAnonymous();
+        }
+
+        app.MapAuthEndpoints();
+        app.MapUserEndpoints();
+        app.MapLotEndpoints();
+        app.MapResidentEndpoints();
+        return app;
+    }
+}
