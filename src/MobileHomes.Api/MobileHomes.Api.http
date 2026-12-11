@@ -5,7 +5,35 @@ Accept: application/json
 
 ###
 
-GET {{MobileHomes.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+POST {{MobileHomes.Api_HostAddress}}/api/lots/range
+Content-Type: application/json
+
+{ "from": 1, "to": 900 }
+
+###
+
+GET {{MobileHomes.Api_HostAddress}}/api/lots?search=446
+
+###
+
+POST {{MobileHomes.Api_HostAddress}}/api/lots/446/occupancies
+Content-Type: application/json
+
+{
+  "startDate": "2024-04-01",
+  "groundTenure": "Rented",
+  "newResidents": [
+    { "firstName": "Jan", "lastName": "Jansen", "phoneNumbers": [{ "number": "0612345678", "label": "mobiel" }] },
+    { "firstName": "Marie", "lastName": "Jansen" }
+  ]
+}
+
+###
+
+GET {{MobileHomes.Api_HostAddress}}/api/lots/446
+
+###
+
+GET {{MobileHomes.Api_HostAddress}}/api/residents?search=jansen
 
 ###
