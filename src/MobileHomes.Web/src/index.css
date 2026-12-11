@@ -498,7 +498,8 @@ tr.inactive td {
 }
 
 /* Notes */
-ul.notes {
+ul.notes,
+ul.documents {
   list-style: none;
   padding: 0;
   margin: 0;
@@ -507,12 +508,14 @@ ul.notes {
   border-radius: var(--radius);
 }
 
-ul.notes li {
+ul.notes li,
+ul.documents li {
   padding: 0.6rem 0.75rem;
   border-bottom: 1px solid var(--border);
 }
 
-ul.notes li:last-child {
+ul.notes li:last-child,
+ul.documents li:last-child {
   border-bottom: none;
 }
 
@@ -574,4 +577,34 @@ ul.notes li.void {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-text);
+}
+
+/* Documents */
+.section-header .actions {
+  margin-top: 0;
+  align-items: center;
+}
+
+ul.documents .actions {
+  margin-top: 0.35rem;
+  gap: 0.25rem 1rem;
+  align-items: center;
+}
+
+ul.documents .panel {
+  margin: 0;
+}
+
+.document-description {
+  margin: 0.2rem 0;
+  white-space: pre-line;
+}
+
+.document-file {
+  margin: 0.2rem 0;
+  overflow-wrap: anywhere;
+}
+
+button.link.danger {
+  color: var(--danger);
 }

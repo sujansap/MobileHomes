@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261211150818_AddNotes";
+    public override string LastMigrationId => "20261211164954_AddDocuments";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -181,6 +181,97 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("UserId", "LoginProvider", "Name");
 
                 b.ToTable("AspNetUserTokens");
+            });
+
+        modelBuilder.Entity("MobileHomes.Domain.Documents.Document", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ContentType")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<DateOnly?>("DocumentDate")
+                    .HasColumnType("date");
+
+                b.Property<Guid>("DocumentTypeId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("FileName")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
+                b.Property<Guid>("LotId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("ResidentId")
+                    .HasColumnType("uuid");
+
+                b.Property<long>("SizeBytes")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("StorageKey")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<DateTimeOffset>("UploadedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("UploadedByUserId")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DocumentTypeId");
+
+                b.HasIndex("LotId");
+
+                b.HasIndex("ResidentId");
+
+                b.HasIndex("StorageKey")
+                    .IsUnique();
+
+                b.HasIndex("UploadedByUserId");
+
+                b.ToTable("Documents");
+            });
+
+        modelBuilder.Entity("MobileHomes.Domain.Documents.DocumentType", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean");
+
+                b.Property<bool>("IsConfidential")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("NormalizedName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("NormalizedName")
+                    .IsUnique();
+
+                b.ToTable("DocumentTypes");
             });
 
         modelBuilder.Entity("MobileHomes.Domain.Lots.Lot", b =>
@@ -501,6 +592,32 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("MobileHomes.Domain.Documents.Document", b =>
+            {
+                b.HasOne("MobileHomes.Domain.Documents.DocumentType", null)
+                    .WithMany()
+                    .HasForeignKey("DocumentTypeId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("MobileHomes.Domain.Lots.Lot", null)
+                    .WithMany()
+                    .HasForeignKey("LotId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("MobileHomes.Domain.Residents.Resident", null)
+                    .WithMany()
+                    .HasForeignKey("ResidentId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("MobileHomes.Infrastructure.Identity.AppUser", null)
+                    .WithMany()
+                    .HasForeignKey("UploadedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 

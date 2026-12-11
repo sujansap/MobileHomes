@@ -9,6 +9,7 @@ public sealed class LotService(
     ILotRepository lots,
     IResidentRepository residents,
     INoteRepository notes,
+    IDocumentRepository documents,
     IQueryRunner runner,
     IUnitOfWork unitOfWork)
 {
@@ -126,6 +127,11 @@ public sealed class LotService(
         if (await runner.AnyAsync(notes.Query().Where(n => n.LotId == lot.Id), ct))
         {
             throw new ConflictException("lot.has_notes", $"Lot {number} has notes and cannot be deleted.");
+        }
+
+        if (await runner.AnyAsync(documents.Query().Where(d => d.LotId == lot.Id), ct))
+        {
+            throw new ConflictException("lot.has_documents", $"Lot {number} has documents and cannot be deleted.");
         }
 
         lots.Remove(lot);

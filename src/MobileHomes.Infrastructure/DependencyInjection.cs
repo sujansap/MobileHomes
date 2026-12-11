@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using MobileHomes.Application.Common;
 using MobileHomes.Application.Users;
+using MobileHomes.Infrastructure.Files;
 using MobileHomes.Infrastructure.Identity;
 using MobileHomes.Infrastructure.Persistence;
 
@@ -11,13 +12,19 @@ namespace MobileHomes.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString)
+    /// <param name="fileStorageRoot">Absolute folder for uploaded files.</param>
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services, string connectionString, string fileStorageRoot)
     {
         services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<ILotRepository, LotRepository>();
         services.AddScoped<IResidentRepository, ResidentRepository>();
         services.AddScoped<INoteRepository, NoteRepository>();
         services.AddScoped<INoteCategoryRepository, NoteCategoryRepository>();
+        services.AddScoped<IDocumentRepository, DocumentRepository>();
+        services.AddScoped<IDocumentTypeRepository, DocumentTypeRepository>();
+        services.AddSingleton(new FileStorageOptions(fileStorageRoot));
+        services.AddSingleton<IFileStorage, LocalFileStorage>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<IQueryRunner, EfQueryRunner>();

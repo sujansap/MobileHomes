@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes } from 'react-r
 import { useAuth, useCanEdit } from './authContext'
 import { AuthProvider } from './components/AuthProvider'
 import { ChangePasswordPage } from './pages/ChangePasswordPage'
+import { DocumentTypesPage } from './pages/DocumentTypesPage'
 import { LoginPage } from './pages/LoginPage'
 import { LotPage } from './pages/LotPage'
 import { LotsPage } from './pages/LotsPage'
@@ -86,6 +87,7 @@ function Gate() {
         <Route path="logboek" element={<NotesPage />} />
         <Route path="logboek/nieuw" element={<NewNotePage />} />
         <Route path="logboek/:id" element={<NotePage />} />
+        <Route path="documenttypes" element={<DocumentTypesPage />} />
         <Route path="gebruikers" element={<UsersPage />} />
         <Route path="wachtwoord" element={<ChangePasswordPage />} />
         <Route path="*" element={<p>{nl.app.notFound}</p>} />
