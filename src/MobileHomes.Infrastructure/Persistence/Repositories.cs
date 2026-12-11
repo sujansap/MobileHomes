@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MobileHomes.Application.Common;
 using MobileHomes.Domain.Lots;
+using MobileHomes.Domain.Notes;
 using MobileHomes.Domain.Residents;
 using Npgsql;
 
@@ -27,6 +28,31 @@ internal sealed class ResidentRepository(AppDbContext db) : IResidentRepository
         db.Residents.SingleOrDefaultAsync(r => r.Id == id, ct);
 
     public void Add(Resident resident) => db.Residents.Add(resident);
+}
+
+internal sealed class NoteRepository(AppDbContext db) : INoteRepository
+{
+    // Follow-ups are owned, so EF always loads them with the note.
+    public IQueryable<Note> Query() => db.Notes.AsNoTracking();
+
+    public Task<Note?> GetAsync(Guid id, CancellationToken ct) => db.Notes.SingleOrDefaultAsync(n => n.Id == id, ct);
+
+    public void Add(Note note) => db.Notes.Add(note);
+}
+
+internal sealed class NoteCategoryRepository(AppDbContext db) : INoteCategoryRepository
+{
+    public IQueryable<NoteCategory> Query() => db.NoteCategories.AsNoTracking();
+
+    public Task<NoteCategory?> GetAsync(Guid id, CancellationToken ct) =>
+        db.NoteCategories.SingleOrDefaultAsync(c => c.Id == id, ct);
+
+    public void Add(NoteCategory category) => db.NoteCategories.Add(category);
+}
+
+internal sealed class SystemClock(TimeProvider time) : IClock
+{
+    public DateTimeOffset UtcNow => time.GetUtcNow();
 }
 
 internal sealed class EfQueryRunner : IQueryRunner

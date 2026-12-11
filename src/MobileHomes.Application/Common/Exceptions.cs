@@ -10,4 +10,7 @@ public sealed class NotFoundException(string code, string message) : AppExceptio
 
 public sealed class ConflictException(string code, string message) : AppException(code, message);
 
+/// <summary>The user is logged in but may not do this (403).</summary>
+public sealed class ForbiddenException(string code, string message) : AppException(code, message);
+
 public sealed class ValidationException(string code, string message) : AppException(code, message);

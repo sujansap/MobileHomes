@@ -1,4 +1,5 @@
 using MobileHomes.Domain.Lots;
+using MobileHomes.Domain.Notes;
 using MobileHomes.Domain.Residents;
 
 namespace MobileHomes.Application.Common;
@@ -36,6 +37,31 @@ public interface IQueryRunner
     Task<int> CountAsync<T>(IQueryable<T> query, CancellationToken ct);
 
     Task<bool> AnyAsync<T>(IQueryable<T> query, CancellationToken ct);
+}
+
+public interface INoteRepository
+{
+    /// <summary>Queryable for reads (follow-ups included); run it with <see cref="IQueryRunner"/>.</summary>
+    IQueryable<Note> Query();
+
+    Task<Note?> GetAsync(Guid id, CancellationToken ct);
+
+    void Add(Note note);
+}
+
+public interface INoteCategoryRepository
+{
+    IQueryable<NoteCategory> Query();
+
+    Task<NoteCategory?> GetAsync(Guid id, CancellationToken ct);
+
+    void Add(NoteCategory category);
+}
+
+/// <summary>Current time; replaced in tests.</summary>
+public interface IClock
+{
+    DateTimeOffset UtcNow { get; }
 }
 
 public interface IUnitOfWork

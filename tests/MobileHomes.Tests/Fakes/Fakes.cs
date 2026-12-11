@@ -1,7 +1,9 @@
 using MobileHomes.Application.Common;
 using MobileHomes.Application.Lots;
+using MobileHomes.Application.Notes;
 using MobileHomes.Application.Residents;
 using MobileHomes.Domain.Lots;
+using MobileHomes.Domain.Notes;
 using MobileHomes.Domain.Residents;
 
 namespace MobileHomes.Tests.Fakes;
@@ -32,6 +34,34 @@ internal sealed class FakeResidentRepository : IResidentRepository
     public void Add(Resident resident) => Items.Add(resident);
 }
 
+internal sealed class FakeNoteRepository : INoteRepository
+{
+    public List<Note> Items { get; } = [];
+
+    public IQueryable<Note> Query() => Items.AsQueryable();
+
+    public Task<Note?> GetAsync(Guid id, CancellationToken ct) => Task.FromResult(Items.SingleOrDefault(n => n.Id == id));
+
+    public void Add(Note note) => Items.Add(note);
+}
+
+internal sealed class FakeNoteCategoryRepository : INoteCategoryRepository
+{
+    public List<NoteCategory> Items { get; } = [];
+
+    public IQueryable<NoteCategory> Query() => Items.AsQueryable();
+
+    public Task<NoteCategory?> GetAsync(Guid id, CancellationToken ct) =>
+        Task.FromResult(Items.SingleOrDefault(c => c.Id == id));
+
+    public void Add(NoteCategory category) => Items.Add(category);
+}
+
+internal sealed class FakeClock : IClock
+{
+    public DateTimeOffset UtcNow { get; set; } = new(2026, 12, 11, 10, 0, 0, TimeSpan.Zero);
+}
+
 internal sealed class FakeQueryRunner : IQueryRunner
 {
     public Task<List<T>> ToListAsync<T>(IQueryable<T> query, CancellationToken ct) => Task.FromResult(query.ToList());
@@ -58,9 +88,40 @@ internal sealed class TestHarness
     public FakeLotRepository Lots { get; } = new();
     public FakeResidentRepository Residents { get; } = new();
     public FakeUnitOfWork UnitOfWork { get; } = new();
+    public FakeNoteRepository Notes { get; } = new();
+    public FakeNoteCategoryRepository Categories { get; } = new();
+    public FakeIdentityService Identity { get; } = new();
+    public FakeCurrentUser CurrentUser { get; } = new();
+    public FakeClock Clock { get; } = new();
     private readonly FakeQueryRunner _runner = new();
 
-    public LotService LotService => new(Lots, Residents, _runner, UnitOfWork);
+    public LotService LotService => new(Lots, Residents, Notes, _runner, UnitOfWork);
+
+    public NoteService NoteService =>
+        new(Notes, Categories, Lots, Residents, _runner, UnitOfWork, CurrentUser, Identity, Clock);
+
+    public NoteCategoryService NoteCategoryService => new(Categories, _runner, UnitOfWork);
+
+    /// <summary>Adds a user and makes them the current user.</summary>
+    public FakeIdentityService.User LogInAs(string role, string email)
+    {
+        var user = Identity.Add(role, email);
+        CurrentUser.Id = user.Id;
+        CurrentUser.Role = role;
+        return user;
+    }
+
+    public NoteCategory AddCategory(string name, bool active = true)
+    {
+        var category = new NoteCategory(name);
+        if (!active)
+        {
+            category.Hide();
+        }
+
+        Categories.Items.Add(category);
+        return category;
+    }
 
     public ResidentService ResidentService => new(Residents, Lots, _runner, UnitOfWork);
 

@@ -49,6 +49,9 @@ public static class AuthSetup
             .AddPolicy(Policies.CanRead, p => p
                 .RequireRole(Roles.Owner, Roles.Staff, Roles.Helper)
                 .AddRequirements(passwordChanged))
+            .AddPolicy(Policies.CanWriteNotes, p => p
+                .RequireRole(Roles.Owner, Roles.Staff, Roles.Helper)
+                .AddRequirements(passwordChanged))
             .AddPolicy(Policies.CanEdit, p => p
                 .RequireRole(Roles.Owner, Roles.Staff)
                 .AddRequirements(passwordChanged))
@@ -123,4 +126,6 @@ internal sealed class ApiAuthorizationResultHandler(IProblemDetailsService probl
 internal sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentUser
 {
     public string? Id => accessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    public string? Role => accessor.HttpContext?.User.FindFirstValue(ClaimTypes.Role);
 }

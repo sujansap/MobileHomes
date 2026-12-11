@@ -6,6 +6,9 @@ import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { LoginPage } from './pages/LoginPage'
 import { LotPage } from './pages/LotPage'
 import { LotsPage } from './pages/LotsPage'
+import { NewNotePage } from './pages/NewNotePage'
+import { NotePage } from './pages/NotePage'
+import { NotesPage } from './pages/NotesPage'
 import { NewResidentPage, ResidentPage } from './pages/ResidentPage'
 import { ResidentsPage } from './pages/ResidentsPage'
 import { UsersPage } from './pages/UsersPage'
@@ -35,6 +38,9 @@ function Layout() {
           </NavLink>
           <NavLink to="/bewoners" onClick={close}>
             {nl.nav.residents}
+          </NavLink>
+          <NavLink to="/logboek" onClick={close}>
+            {nl.nav.notes}
           </NavLink>
           {canEdit && (
             <NavLink to="/gebruikers" onClick={close}>
@@ -77,6 +83,9 @@ function Gate() {
         <Route path="bewoners" element={<ResidentsPage />} />
         <Route path="bewoners/nieuw" element={<NewResidentPage />} />
         <Route path="bewoners/:id" element={<ResidentPage />} />
+        <Route path="logboek" element={<NotesPage />} />
+        <Route path="logboek/nieuw" element={<NewNotePage />} />
+        <Route path="logboek/:id" element={<NotePage />} />
         <Route path="gebruikers" element={<UsersPage />} />
         <Route path="wachtwoord" element={<ChangePasswordPage />} />
         <Route path="*" element={<p>{nl.app.notFound}</p>} />

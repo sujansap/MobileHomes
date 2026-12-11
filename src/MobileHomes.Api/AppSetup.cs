@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using MobileHomes.Api.Auth;
 using MobileHomes.Api.Endpoints;
 using MobileHomes.Application.Lots;
+using MobileHomes.Application.Notes;
 using MobileHomes.Application.Residents;
 using MobileHomes.Application.Users;
 using MobileHomes.Infrastructure;
@@ -22,6 +23,8 @@ public static class AppSetup
         builder.Services.AddScoped<LotService>();
         builder.Services.AddScoped<ResidentService>();
         builder.Services.AddScoped<UserService>();
+        builder.Services.AddScoped<NoteService>();
+        builder.Services.AddScoped<NoteCategoryService>();
 
         builder.Services.AddProblemDetails();
         builder.Services.AddExceptionHandler<AppExceptionHandler>();
@@ -47,6 +50,7 @@ public static class AppSetup
         app.MapUserEndpoints();
         app.MapLotEndpoints();
         app.MapResidentEndpoints();
+        app.MapNoteEndpoints();
         return app;
     }
 }

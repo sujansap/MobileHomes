@@ -20,6 +20,86 @@ export interface User extends CurrentUser {
   lastLoginAt: string | null
 }
 
+export type NoteStatus = 'Open' | 'InProgress' | 'Resolved'
+export type NoteStatusFilter = 'None' | 'Open' | 'InProgress' | 'Resolved' | 'OpenItems'
+
+export interface UserRef {
+  id: string
+  name: string
+}
+
+export interface NoteListItem {
+  id: string
+  occurredAt: string
+  lotNumber: number | null
+  resident: ResidentSummary | null
+  categoryName: string
+  status: NoteStatus | null
+  textPreview: string
+  authorName: string
+  followUpCount: number
+  isEdited: boolean
+  isVoid: boolean
+}
+
+export interface FollowUp {
+  id: string
+  createdAt: string
+  author: UserRef
+  text: string | null
+  oldStatus: NoteStatus | null
+  newStatus: NoteStatus | null
+}
+
+export interface NoteDetail {
+  id: string
+  occurredAt: string
+  createdAt: string
+  lotNumber: number | null
+  resident: ResidentSummary | null
+  category: { id: string; name: string }
+  text: string
+  status: NoteStatus | null
+  author: UserRef
+  editedAt: string | null
+  editedBy: UserRef | null
+  voidedAt: string | null
+  voidedBy: UserRef | null
+  voidReason: string | null
+  followUps: FollowUp[]
+  canEdit: boolean
+  canVoid: boolean
+}
+
+export interface NoteCategory {
+  id: string
+  name: string
+  isActive: boolean
+}
+
+/** Note fields shared by create and edit. Give categoryId or newCategoryName. */
+export interface NoteInput {
+  occurredAt: string
+  text: string
+  categoryId?: string
+  newCategoryName?: string
+  lotNumber?: number | null
+  residentId?: string | null
+}
+
+export interface NoteFilters {
+  search?: string
+  lot?: number | string
+  residentId?: string
+  categoryId?: string
+  status?: NoteStatusFilter | ''
+  from?: string
+  to?: string
+  general?: boolean
+  includeVoided?: boolean
+  page?: number
+}
+
 /** Fired when the server says the session is gone or must change; the AuthProvider reloads /me. */
 export const AUTH_CHANGED_EVENT = 'mh:auth-changed'
 
@@ -146,10 +226,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T)
 }
 
-function query(params: Record<string, string | number | undefined | null>): string {
+function query(params: Record<string, string | number | boolean | undefined | null>): string {
   const search = new URLSearchParams()
   for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== null && value !== '') search.set(key, String(value))
+    if (value !== undefined && value !== null && value !== '' && value !== false) search.set(key, String(value))
   }
   const text = search.toString()
   return text ? `?${text}` : ''
@@ -193,6 +273,20 @@ export const api = {
       request<LotDetail>('POST', `/lots/${n}/occupancy/residents`, body),
     removeResident: (n: number, residentId: string) =>
       request<LotDetail>('DELETE', `/lots/${n}/occupancy/residents/${residentId}`),
+  },
+  notes: {
+    list: (f: NoteFilters) => request<PagedResult<NoteListItem>>('GET', `/notes${query({ ...f })}`),
+    get: (id: string) => request<NoteDetail>('GET', `/notes/${id}`),
+    create: (body: NoteInput & { status?: NoteStatus | null }) => request<NoteDetail>('POST', '/notes', body),
+    edit: (id: string, body: NoteInput) => request<NoteDetail>('PUT', `/notes/${id}`, body),
+    followUp: (id: string, body: { text?: string | null; status?: NoteStatus | null }) =>
+      request<NoteDetail>('POST', `/notes/${id}/follow-ups`, body),
+    void: (id: string, reason: string) => request<NoteDetail>('POST', `/notes/${id}/void`, { reason }),
+  },
+  noteCategories: {
+    list: (includeHidden = false) => request<NoteCategory[]>('GET', `/note-categories${query({ includeHidden })}`),
+    update: (id: string, body: { name: string; isActive: boolean }) =>
+      request<NoteCategory>('PUT', `/note-categories/${id}`, body),
   },
   residents: {
     list: (p: { search?: string; page?: number }) =>

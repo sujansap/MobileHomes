@@ -57,7 +57,8 @@ electricity usage and so on.
 6. **Notes** (logbook): date/time, author, optional lot, optional resident, category,
    free text, optional status (Open, In progress, Resolved; none = informational).
    Users create categories as they go. A note without a lot is about the park in
-   general. Filter by lot, category, status, date.
+   general. Filter by lot, category, status, date and text. Follow-ups (text and/or
+   status change) by every role. Notes can be edited or voided, never deleted.
 7. **Import**: one-off import of the existing spreadsheet (saved as CSV).
 8. **UI in Dutch**, works in a desktop browser and is usable on a phone.
 9. **Reachable from anywhere** (hosted, HTTPS).

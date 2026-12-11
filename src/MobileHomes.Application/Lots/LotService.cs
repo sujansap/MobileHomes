@@ -8,6 +8,7 @@ namespace MobileHomes.Application.Lots;
 public sealed class LotService(
     ILotRepository lots,
     IResidentRepository residents,
+    INoteRepository notes,
     IQueryRunner runner,
     IUnitOfWork unitOfWork)
 {
@@ -120,6 +121,11 @@ public sealed class LotService(
         if (lot.HasHistory)
         {
             throw new ConflictException("lot.has_history", $"Lot {number} has occupancy history and cannot be deleted.");
+        }
+
+        if (await runner.AnyAsync(notes.Query().Where(n => n.LotId == lot.Id), ct))
+        {
+            throw new ConflictException("lot.has_notes", $"Lot {number} has notes and cannot be deleted.");
         }
 
         lots.Remove(lot);
