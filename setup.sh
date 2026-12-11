@@ -48,30 +48,39 @@ dotnet tool restore
 if [ ! -f src/MobileHomes.Web/package.json ]; then
   npx --yes create-vite@latest src/MobileHomes.Web --template react-ts </dev/null
 fi
-(cd src/MobileHomes.Web && npm install)
+# npm ci installs exactly what package-lock.json lists and never changes it.
+(cd src/MobileHomes.Web && npm ci)
 
 # --- Local database connection (user secrets, never in appsettings) ------------
+# LOCAL DEVELOPMENT ONLY. The default password "mobilehomes" is public (it is in this
+# repo), so the database must only be reachable from this machine. Production gets its
+# own generated password through the ConnectionStrings__Default environment variable.
+# Use your own password with: MOBILEHOMES_DEV_DB_PASSWORD=... ./setup.sh
+# (applies to a new container and a new user secret; existing ones are kept).
+db_password="${MOBILEHOMES_DEV_DB_PASSWORD:-mobilehomes}"
 api=src/MobileHomes.Api
 dotnet user-secrets init --project "$api" >/dev/null
 if ! dotnet user-secrets list --project "$api" | grep -q "ConnectionStrings:Default"; then
   dotnet user-secrets set --project "$api" "ConnectionStrings:Default" \
-    "Host=localhost;Port=5432;Database=mobilehomes;Username=mobilehomes;Password=mobilehomes"
+    "Host=localhost;Port=5432;Database=mobilehomes;Username=mobilehomes;Password=$db_password"
 fi
 
 # PostgreSQL: start a container if Docker is available, otherwise explain.
+# The port is bound to 127.0.0.1 only, so other machines on the network cannot reach it.
 if command -v docker >/dev/null 2>&1; then
   if ! docker ps -a --format '{{.Names}}' | grep -qx mobilehomes-db; then
-    docker run -d --name mobilehomes-db -p 5432:5432 \
-      -e POSTGRES_USER=mobilehomes -e POSTGRES_PASSWORD=mobilehomes -e POSTGRES_DB=mobilehomes \
+    docker run -d --name mobilehomes-db -p 127.0.0.1:5432:5432 \
+      -e POSTGRES_USER=mobilehomes -e POSTGRES_PASSWORD="$db_password" -e POSTGRES_DB=mobilehomes \
       -v mobilehomes-db:/var/lib/postgresql/data postgres:17
   else
     docker start mobilehomes-db >/dev/null
   fi
 else
-  cat <<'MSG'
+  cat <<MSG
 Docker not found. Provide PostgreSQL yourself (Postgres.app or
-`brew install postgresql@17`), then create the app's login and database once:
-  psql -h localhost -d postgres -c "CREATE ROLE mobilehomes LOGIN PASSWORD 'mobilehomes' CREATEDB;"
+\`brew install postgresql@17\`), listening on localhost only (the default), then
+create the app's login and database once:
+  psql -h localhost -d postgres -c "CREATE ROLE mobilehomes LOGIN PASSWORD '$db_password' CREATEDB;"
   psql -h localhost -d postgres -c "CREATE DATABASE mobilehomes OWNER mobilehomes;"
 (Postgres.app's psql: /Applications/Postgres.app/Contents/Versions/latest/bin/psql)
 MSG
