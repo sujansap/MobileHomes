@@ -1,20 +1,250 @@
 # Architecture
 
+## Overview
+- **Backend:** ASP.NET Core Web API (.NET 11, C# 15), Clean Architecture.
+- **Frontend:** React + TypeScript single-page app (Vite) in `src/MobileHomes.Web`.
+  In production its build is served by the API from `wwwroot`, so app and API share
+  one origin.
+- **Database:** PostgreSQL via EF Core (Npgsql).
+- **Files:** uploaded documents are stored outside the database, behind
+  `IFileStorage` (local folder first; S3-compatible storage later if needed).
+- **Auth:** ASP.NET Core Identity, cookie login. Roles: Owner, Staff, Helper.
+- **One installation per park** (single-tenant): each park has its own deployment,
+  database and file storage. Park-specific values (name, logo, settings) come from
+  configuration, not code.
+
 ## Layers
 ```mermaid
 flowchart TD
+    Web["MobileHomes.Web (React SPA)"] -- "HTTP /api" --> Api
     Api --> Application
     Api --> Infrastructure
     Infrastructure --> Application
     Application --> Domain
 ```
 
+| Project | Contains | Depends on |
+|---|---|---|
+| `MobileHomes.Domain` | Entities, value objects, enums, domain rules. No packages. | nothing |
+| `MobileHomes.Application` | Use-case services (`LotService`, `ResidentService`), DTOs, validation, CSV import parsing, interfaces: repositories, `IQueryRunner`, `IUnitOfWork`, `IFileStorage`, `ICurrentUser`, `IClock` | Domain |
+| `MobileHomes.Infrastructure` | `AppDbContext` (EF Core; Identity from 002), entity configurations, migrations (`Persistence/Migrations`), repository implementations, `LocalFileStorage` | Application |
+| `MobileHomes.Api` | Minimal API endpoint groups under `/api` (`Endpoints/`), exception → ProblemDetails mapping, Identity login endpoints, authorization policies, DI wiring, serves the SPA | Application, Infrastructure |
+| `MobileHomes.Web` | React pages (`pages/`), components, typed API client (`api.ts`), Dutch UI texts (`texts/nl.ts`) | the API over HTTP |
+| `tests/MobileHomes.Tests` | xUnit tests for Domain and Application, with in-memory fake repositories | Domain, Application |
+
+Application depends on repository **interfaces**, not on EF Core, so services are
+tested with hand-written fakes and no database:
+- Repositories expose `IQueryable<T> Query()` for reads (no tracking) and
+  `Get…Async`/`Add`/`Remove` for changes. Services compose LINQ that EF Core can
+  translate; `IQueryRunner` executes it (`ToListAsync`, `CountAsync`, `AnyAsync`), so
+  Application never calls EF Core extension methods.
+- Aggregates reference each other by id only (an occupancy stores resident ids).
+- Because fakes run LINQ in memory, a new query must also be checked once against
+  PostgreSQL (run the API) to be sure EF Core can translate it.
+
 ## Domain model
-TODO: Mermaid class diagram, after the spec is agreed.
+```mermaid
+classDiagram
+    class Lot {
+        +Guid Id
+        +int Number
+        +Occupancy? CurrentOccupancy
+        +bool IsEmpty
+        +bool HasHistory
+        +StartOccupancy(date, tenure, residents)
+        +EndOccupancy(date)
+        +ChangeTenure(tenure)
+        +AddResident(residentId)
+        +RemoveResident(residentId)
+    }
+    class Occupancy {
+        +Guid Id
+        +Guid LotId
+        +DateOnly StartDate
+        +DateOnly? EndDate
+        +GroundTenure GroundTenure
+        +bool IsCurrent
+        +ResidentIds
+    }
+    class OccupancyResident {
+        +Guid ResidentId
+    }
+    class Resident {
+        +Guid Id
+        +string FirstName
+        +string LastName
+        +string? Email
+        +Address Address
+        +string? PreferredLanguage
+        +BillingPreference? BillingPreference
+        +string? Remarks
+        +IList~PhoneNumber~ PhoneNumbers
+    }
+    class PhoneNumber {
+        <<value object>>
+        +string Number
+        +string? Label
+    }
+    class Address {
+        <<value object>>
+        +string? Street
+        +string? HouseNumber
+        +string? PostalCode
+        +string? City
+        +string? Country
+    }
+    class Document {
+        +Guid Id
+        +Guid LotId
+        +Guid? ResidentId
+        +Guid DocumentTypeId
+        +string FileName
+        +string ContentType
+        +long SizeBytes
+        +string StorageKey
+        +DateOnly? DocumentDate
+        +string? Description
+        +DateTimeOffset UploadedAt
+        +string UploadedByUserId
+    }
+    class DocumentType {
+        +Guid Id
+        +string Name
+    }
+    class Note {
+        +Guid Id
+        +DateTimeOffset CreatedAt
+        +string AuthorUserId
+        +Guid? LotId
+        +Guid? ResidentId
+        +Guid CategoryId
+        +string Text
+        +NoteStatus? Status
+        +ChangeStatus(status)
+    }
+    class NoteCategory {
+        +Guid Id
+        +string Name
+    }
+    class GroundTenure {
+        <<enumeration>>
+        Owned
+        Rented
+    }
+    class BillingPreference {
+        <<enumeration>>
+        Online
+        Post
+    }
+    class NoteStatus {
+        <<enumeration>>
+        Open
+        InProgress
+        Resolved
+    }
+
+    Lot "1" *-- "0..*" Occupancy : history
+    Occupancy "1" *-- "1..*" OccupancyResident
+    OccupancyResident "0..*" --> "1" Resident : by id
+    Resident "1" *-- "0..*" PhoneNumber
+    Resident "1" *-- "1" Address
+    Lot "1" --> "0..*" Document
+    Document "0..*" --> "0..1" Resident
+    Document "0..*" --> "1" DocumentType
+    Note "0..*" --> "0..1" Lot
+    Note "0..*" --> "0..1" Resident
+    Note "0..*" --> "1" NoteCategory
+    Occupancy --> GroundTenure
+    Resident --> BillingPreference
+    Note --> NoteStatus
+```
+
+Notes on the model:
+- `Lot` is the aggregate root for occupancy: a lot has at most one current
+  occupancy (`EndDate == null`). Changing owner ends the current occupancy and
+  starts a new one, so history is kept. A lot without a current occupancy is empty.
+- Ground tenure belongs to the occupancy, not the lot: a new owner may own or rent
+  the ground differently from the previous one.
+- `Note.Status == null` means the note is informational. Assignment (planned later)
+  will be an extra nullable `AssignedToUserId`.
+- Users and roles are Identity types in Infrastructure. The domain only stores user
+  ids (`AuthorUserId`, `UploadedByUserId`).
+- `NoteCategory` and `DocumentType` are created by users as they go.
+- Only a resident's first and last name are required; everything else may be empty,
+  because imported spreadsheet rows can be incomplete.
+
+## Persistence (PostgreSQL)
+| Table | Notes |
+|---|---|
+| `Lots` | unique index on `Number` |
+| `Occupancies` | owned by `Lot`; partial unique index `IX_Occupancies_LotId_Current` on `LotId WHERE "EndDate" IS NULL`, so the database enforces one current occupancy per lot |
+| `OccupancyResidents` | owned by `Occupancy`; FK to `Residents` with `RESTRICT` |
+| `Residents` | `Address_*` columns (EF complex type), `PhoneNumbers` as a `jsonb` array (EF complex collection) |
+
+- Ids are `Guid.CreateVersion7()` generated in the domain (`ValueGeneratedNever`).
+- Enums are stored as text.
+
+## Errors
+- Domain rules throw `DomainException(code, message)`; Application throws
+  `NotFoundException`, `ConflictException`, `ValidationException` with a code.
+- The API turns them into ProblemDetails: 400 (domain/validation), 404, 409, with the
+  code in the `code` extension. A unique-constraint violation in the database becomes
+  409 `conflict.unique`.
+- The SPA translates codes with `errorText(code)` from `texts/nl.ts`; the message
+  text from the API is for developers only.
+
+## Authorization
+Until feature 002 the API has no login and refuses to start outside the Development
+environment.
+
+| Policy | Roles | Used for |
+|---|---|---|
+| `CanRead` | Owner, Staff, Helper | All GET endpoints, downloading documents |
+| `CanWriteNotes` | Owner, Staff, Helper | Creating notes and note categories |
+| `CanEdit` | Owner, Staff | Everything else that changes data, user management |
 
 ## Main flows
-TODO
+**Change of owner on a lot**
+1. Staff opens the lot and chooses "Nieuwe bewoner(s)": start date, ground, and
+   existing and/or new residents.
+2. `LotService.StartOccupancyAsync` checks the existing residents exist, creates the
+   new ones, and calls `Lot.StartOccupancy`, which ends the current occupancy on the
+   new start date.
+3. Saved in one unit of work; the old occupancy stays in the history.
+
+**Upload a document**
+1. The SPA posts a multipart form to `POST /api/lots/{number}/documents`.
+2. `DocumentService` validates type and size (PDF, JPEG, PNG; size limit in config),
+   saves the bytes through `IFileStorage` (key = generated id, never the file name),
+   then saves the `Document` record.
+3. Downloads go through the API (`CanRead`), never through a public file URL.
+
+**Write a note**
+1. Any role posts to `POST /api/notes` with optional lot, optional resident, category
+   (existing or new name), text and optional status.
+2. `NoteService` sets `CreatedAt` and `AuthorUserId` from `IClock` and `ICurrentUser`.
+
+**Import the spreadsheet (one-off)**
+1. Owner/Staff uploads the spreadsheet saved as CSV.
+2. `ImportService` parses it (no package; plain CSV parser in Application), shows a
+   preview with errors per row, then creates lots, residents and current occupancies.
 
 ## Decisions
-- Database: not chosen yet
-- Frontend: not chosen yet
+- **Architecture: Clean Architecture** (kept from the scaffold). Compared with
+  Server/Service/Domain/Data the layers map 1:1 (Api=Server, Application=Service,
+  Infrastructure=Data); the difference is that Application defines interfaces and
+  Infrastructure implements them, so services are testable without a database and
+  storage can be swapped.
+- **Database: PostgreSQL** with EF Core (`Npgsql.EntityFrameworkCore.PostgreSQL`).
+- **Frontend: React + TypeScript (Vite)**, same origin as the API in production; in
+  development the Vite dev server proxies `/api` to `http://localhost:5165`.
+  `react-router` for pages; plain CSS (`index.css`), tables become cards on phones.
+- **Auth: ASP.NET Core Identity** (`Microsoft.AspNetCore.Identity.EntityFrameworkCore`)
+  with cookies, not tokens, because the SPA is same-origin.
+- **Tests:** no database package for tests (not approved); Application uses
+  repository interfaces and tests use in-memory fakes.
+- **Single-tenant:** one installation per park. Multi-tenant (`ParkId`) only if many
+  parks join.
+- **UI language: Dutch** only for now; all UI texts live in one file in the SPA so
+  English, French and German can be added with the tenant portal.
+- **Files outside the database**, behind `IFileStorage`.
