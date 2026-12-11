@@ -53,7 +53,9 @@ electricity usage and so on.
    (end date) and a new one started; past occupants stay visible.
 5. **Documents**: upload PDFs and photos (contracts, ID copies, letters) to a lot,
    optionally linked to a resident; with a document type, date and description.
-   View and download. Paper copies are found by lot number.
+   View and download. Paper copies are found by lot number. Document types are
+   created as you go; a type can be marked confidential (e.g. ID copies), and then
+   the Helper cannot see those documents. Owner/Staff can correct or delete documents.
 6. **Notes** (logbook): date/time, author, optional lot, optional resident, category,
    free text, optional status (Open, In progress, Resolved; none = informational).
    Users create categories as they go. A note without a lot is about the park in
@@ -76,9 +78,7 @@ electricity usage and so on.
   docs/ARCHITECTURE.md).
 
 ## Open questions
-- Privacy (GDPR): who may see ID copies, and how long are documents of former
-  residents kept after they leave?
-- Which document types exist (contract, ID copy, letter, ...)? Fixed list or user
-  defined like note categories?
+- Privacy (GDPR): how long are documents of former residents kept after they leave?
+  (Who sees ID copies is settled: confidential types are Owner/Staff only.)
 - Spreadsheet import: exact columns and how two partners on one lot are written in it.
 - Where the park's own contact details, name and logo should come from (settings).

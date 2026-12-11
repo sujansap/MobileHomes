@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { api, today, type GroundTenure, type LotDetail, type Occupancy, type ResidentInput } from '../api'
 import { useCanEdit } from '../authContext'
 import { ErrorMessage } from '../components/common'
+import { DocumentsSection } from '../components/DocumentsSection'
 import { NotesSection } from '../components/NoteList'
 import { useLoad } from '../hooks'
 import { ResidentFields } from '../components/ResidentFields'
@@ -142,6 +143,7 @@ export function LotPage() {
         <OccupancyCard key={h.id} occupancy={h} />
       ))}
 
+      <DocumentsSection key={`${lot.number}-${current?.id ?? ""}`} lot={lot.number} current={current} history={lot.history} />
       <NotesSection lot={lot.number} />
     </section>
   )

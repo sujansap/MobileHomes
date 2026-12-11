@@ -104,6 +104,33 @@ public class EndpointAuthorizationTests
         Assert.Equal(9, count);
     }
 
+    [Theory]
+    [InlineData("GET /api/lots/{number:int}/documents", Policies.CanRead)]
+    [InlineData("POST /api/lots/{number:int}/documents", Policies.CanEdit)]
+    [InlineData("GET /api/residents/{id:guid}/documents", Policies.CanRead)]
+    [InlineData("GET /api/documents/{id:guid}/file", Policies.CanRead)]
+    [InlineData("PUT /api/documents/{id:guid}", Policies.CanEdit)]
+    [InlineData("DELETE /api/documents/{id:guid}", Policies.CanEdit)]
+    [InlineData("GET /api/document-types/", Policies.CanRead)]
+    [InlineData("POST /api/document-types/", Policies.CanEdit)]
+    [InlineData("PUT /api/document-types/{id:guid}", Policies.CanEdit)]
+    public void Document_endpoints_use_the_planned_policy(string endpoint, string policy)
+    {
+        var e = Assert.Single(Endpoints, x => Name(x) == endpoint);
+
+        Assert.Equal(policy, Assert.Single(PoliciesOf(e)));
+    }
+
+    [Fact]
+    public void All_document_endpoints_are_covered()
+    {
+        var count = Endpoints.Count(e =>
+            e.RoutePattern.RawText!.Contains("/documents", StringComparison.Ordinal)
+            || e.RoutePattern.RawText!.StartsWith("/api/document-types", StringComparison.Ordinal));
+
+        Assert.Equal(9, count);
+    }
+
     [Fact]
     public void User_management_uses_CanEdit()
     {

@@ -1,7 +1,9 @@
 using MobileHomes.Application.Common;
+using MobileHomes.Application.Documents;
 using MobileHomes.Application.Lots;
 using MobileHomes.Application.Notes;
 using MobileHomes.Application.Residents;
+using MobileHomes.Domain.Documents;
 using MobileHomes.Domain.Lots;
 using MobileHomes.Domain.Notes;
 using MobileHomes.Domain.Residents;
@@ -57,6 +59,52 @@ internal sealed class FakeNoteCategoryRepository : INoteCategoryRepository
     public void Add(NoteCategory category) => Items.Add(category);
 }
 
+internal sealed class FakeDocumentRepository : IDocumentRepository
+{
+    public List<Document> Items { get; } = [];
+
+    public IQueryable<Document> Query() => Items.AsQueryable();
+
+    public Task<Document?> GetAsync(Guid id, CancellationToken ct) => Task.FromResult(Items.SingleOrDefault(d => d.Id == id));
+
+    public void Add(Document document) => Items.Add(document);
+
+    public void Remove(Document document) => Items.Remove(document);
+}
+
+internal sealed class FakeDocumentTypeRepository : IDocumentTypeRepository
+{
+    public List<DocumentType> Items { get; } = [];
+
+    public IQueryable<DocumentType> Query() => Items.AsQueryable();
+
+    public Task<DocumentType?> GetAsync(Guid id, CancellationToken ct) =>
+        Task.FromResult(Items.SingleOrDefault(t => t.Id == id));
+
+    public void Add(DocumentType type) => Items.Add(type);
+}
+
+internal sealed class FakeFileStorage : IFileStorage
+{
+    public Dictionary<string, byte[]> Files { get; } = [];
+
+    public async Task SaveAsync(string key, Stream content, CancellationToken ct)
+    {
+        using var buffer = new MemoryStream();
+        await content.CopyToAsync(buffer, ct);
+        Files[key] = buffer.ToArray();
+    }
+
+    public Task<Stream?> OpenReadAsync(string key, CancellationToken ct) =>
+        Task.FromResult<Stream?>(Files.TryGetValue(key, out var bytes) ? new MemoryStream(bytes) : null);
+
+    public Task DeleteAsync(string key, CancellationToken ct)
+    {
+        Files.Remove(key);
+        return Task.CompletedTask;
+    }
+}
+
 internal sealed class FakeClock : IClock
 {
     public DateTimeOffset UtcNow { get; set; } = new(2026, 12, 11, 10, 0, 0, TimeSpan.Zero);
@@ -75,8 +123,17 @@ internal sealed class FakeUnitOfWork : IUnitOfWork
 {
     public int SaveCount { get; private set; }
 
+    /// <summary>When set, the next save throws this exception (once).</summary>
+    public Exception? FailNextSave { get; set; }
+
     public Task SaveChangesAsync(CancellationToken ct)
     {
+        if (FailNextSave is { } failure)
+        {
+            FailNextSave = null;
+            throw failure;
+        }
+
         SaveCount++;
         return Task.CompletedTask;
     }
@@ -93,9 +150,31 @@ internal sealed class TestHarness
     public FakeIdentityService Identity { get; } = new();
     public FakeCurrentUser CurrentUser { get; } = new();
     public FakeClock Clock { get; } = new();
+    public FakeDocumentRepository Documents { get; } = new();
+    public FakeDocumentTypeRepository DocumentTypes { get; } = new();
+    public FakeFileStorage Storage { get; } = new();
+    public DocumentSettings DocumentSettings { get; set; } = DocumentSettings.FromMegabytes(1);
     private readonly FakeQueryRunner _runner = new();
 
-    public LotService LotService => new(Lots, Residents, Notes, _runner, UnitOfWork);
+    public LotService LotService => new(Lots, Residents, Notes, Documents, _runner, UnitOfWork);
+
+    public DocumentService DocumentService =>
+        new(Documents, DocumentTypes, Lots, Residents, _runner, UnitOfWork, Storage, CurrentUser, Identity, Clock, DocumentSettings);
+
+    public DocumentTypeService DocumentTypeService => new(DocumentTypes, _runner, UnitOfWork);
+
+    public DocumentType AddDocumentType(string name, bool confidential = false, bool active = true)
+    {
+        var type = new DocumentType(name);
+        type.SetConfidential(confidential);
+        if (!active)
+        {
+            type.Hide();
+        }
+
+        DocumentTypes.Items.Add(type);
+        return type;
+    }
 
     public NoteService NoteService =>
         new(Notes, Categories, Lots, Residents, _runner, UnitOfWork, CurrentUser, Identity, Clock);

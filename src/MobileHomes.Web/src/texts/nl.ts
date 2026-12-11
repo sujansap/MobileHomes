@@ -201,6 +201,51 @@ export const nl = {
     current: 'huidig',
     backToList: '← Alle bewoners',
   },
+  documents: {
+    documents: 'Documenten',
+    none: 'Geen documenten.',
+    upload: 'Document uploaden',
+    files: 'Bestand(en)',
+    filesHelp: 'PDF, JPEG of PNG. Op een telefoon kun je ook een foto maken.',
+    type: 'Type',
+    chooseType: 'Kies een type',
+    newType: '+ Nieuw type',
+    newTypeName: 'Naam nieuw type',
+    date: 'Datum document',
+    description: 'Omschrijving',
+    resident: 'Bewoner',
+    noResident: 'Geen bewoner',
+    lot: 'Standplaats',
+    lotHelp: 'Wijzig dit als het document op de verkeerde standplaats staat.',
+    view: 'Bekijken',
+    download: 'Downloaden',
+    confirmDelete: (name: string) => `Document "${name}" verwijderen? Het bestand wordt ook verwijderd.`,
+    uploadedBy: (name: string, when: string) => `Geüpload door ${name} op ${when}`,
+    uploading: (done: number, total: number) => `Uploaden… ${done} van ${total}`,
+    uploadResult: (done: number, total: number) =>
+      total === 1 ? 'Document geüpload.' : `${done} van ${total} documenten geüpload.`,
+    confidential: 'Vertrouwelijk',
+    confidentialHelp: 'Alleen zichtbaar voor eigenaar en medewerkers, niet voor hulpkrachten.',
+    types: 'Documenttypes',
+    manageTypes: 'Documenttypes beheren',
+    noTypes: 'Nog geen documenttypes. Ze worden aangemaakt bij het uploaden.',
+    hidden: 'verborgen',
+    hide: 'Verbergen',
+    show: 'Tonen',
+    rename: 'Hernoemen',
+    markConfidential: 'Vertrouwelijk maken',
+    unmarkConfidential: 'Niet meer vertrouwelijk',
+    typesHelp:
+      'Verborgen types kun je niet meer kiezen bij nieuwe documenten; bestaande documenten houden hun type.',
+    onLot: (n: number) => `Standplaats ${n}`,
+    filterLabel: 'Toon documenten van',
+    filterCurrent: (names: string) => `Huidige bewoner(s): ${names}`,
+    filterPeriod: (from: string, to: string, names: string) => `${from} – ${to}: ${names}`,
+    filterNoResident: 'Zonder bewoner',
+    filterAll: 'Alle documenten',
+    noneForFilter: 'Geen documenten voor deze keuze.',
+    filterCount: (shown: number, total: number) => `${shown} van ${total} documenten`,
+  },
   billing: {
     Online: 'Online',
     Post: 'Per post',
@@ -263,6 +308,20 @@ export const nl = {
     'category.name_taken': 'Er is al een categorie met deze naam.',
     'category.not_found': 'Categorie niet gevonden.',
     'category.hidden': 'Deze categorie is verborgen. Kies een andere.',
+    'lot.has_documents': 'Deze standplaats heeft documenten en kan niet worden verwijderd.',
+    'document.not_found': 'Document niet gevonden.',
+    'document.file_missing': 'Het bestand van dit document ontbreekt. Neem contact op met de beheerder.',
+    'document.file_required': 'Kies een bestand.',
+    'document.file_name_required': 'Het bestand heeft geen naam.',
+    'document.file_too_large': 'Het bestand is te groot.',
+    'document.file_type_not_allowed': 'Alleen PDF-, JPEG- en PNG-bestanden zijn toegestaan.',
+    'document.description_too_long': 'De omschrijving mag maximaal 1000 tekens zijn.',
+    'document_type.required': 'Kies een documenttype of maak een nieuw type.',
+    'document_type.not_found': 'Documenttype niet gevonden.',
+    'document_type.hidden': 'Dit documenttype is verborgen. Kies een ander.',
+    'document_type.name_required': 'Vul een naam voor het documenttype in.',
+    'document_type.name_too_long': 'Een naam mag maximaal 100 tekens zijn.',
+    'document_type.name_taken': 'Er is al een documenttype met deze naam.',
   } as Record<string, string>,
 }
 
@@ -273,6 +332,11 @@ export function errorText(code: string | undefined): string {
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return nl.app.none
   return new Date(iso).toLocaleString('nl-NL', { dateStyle: 'short', timeStyle: 'short' })
+}
+
+export function formatSize(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} kB`
+  return `${(bytes / (1024 * 1024)).toLocaleString('nl-NL', { maximumFractionDigits: 1 })} MB`
 }
 
 export function formatDate(iso: string | null | undefined): string {

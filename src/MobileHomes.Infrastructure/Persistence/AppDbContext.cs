@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using MobileHomes.Application.Users;
 using AppRoles = MobileHomes.Application.Users.Roles;
+using MobileHomes.Domain.Documents;
 using MobileHomes.Domain.Lots;
 using MobileHomes.Domain.Notes;
 using MobileHomes.Domain.Residents;
@@ -16,6 +17,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
     public DbSet<Resident> Residents => Set<Resident>();
     public DbSet<Note> Notes => Set<Note>();
     public DbSet<NoteCategory> NoteCategories => Set<NoteCategory>();
+    public DbSet<Document> Documents => Set<Document>();
+    public DbSet<DocumentType> DocumentTypes => Set<DocumentType>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -26,8 +26,8 @@ flowchart TD
 | Project | Contains | Depends on |
 |---|---|---|
 | `MobileHomes.Domain` | Entities, value objects, enums, domain rules. No packages. | nothing |
-| `MobileHomes.Application` | Use-case services (`LotService`, `ResidentService`, `UserService`, `NoteService`, `NoteCategoryService`), DTOs, validation, CSV import parsing, interfaces: repositories, `IQueryRunner`, `IUnitOfWork`, `IFileStorage`, `ICurrentUser`, `IClock` | Domain |
-| `MobileHomes.Infrastructure` | `AppDbContext` (EF Core + Identity), `AppUser` and `IdentityService` (`Identity/`), entity configurations, migrations (`Persistence/Migrations`), repository implementations, `LocalFileStorage` | Application |
+| `MobileHomes.Application` | Use-case services (`LotService`, `ResidentService`, `UserService`, `NoteService`, `NoteCategoryService`, `DocumentService`, `DocumentTypeService`), DTOs, validation, CSV import parsing, interfaces: repositories, `IQueryRunner`, `IUnitOfWork`, `IFileStorage`, `ICurrentUser`, `IClock` | Domain |
+| `MobileHomes.Infrastructure` | `AppDbContext` (EF Core + Identity), `AppUser` and `IdentityService` (`Identity/`), entity configurations, migrations (`Persistence/Migrations`), repository implementations, `LocalFileStorage` (`Files/`) | Application |
 | `MobileHomes.Api` | Minimal API endpoint groups under `/api` (`Endpoints/`), auth endpoints, cookie and policy setup and the `create-owner` command (`Auth/`), exception → ProblemDetails mapping, DI wiring (`AppSetup`), serves the SPA | Application, Infrastructure |
 | `MobileHomes.Web` | React pages (`pages/`), components, typed API client (`api.ts`), Dutch UI texts (`texts/nl.ts`) | the API over HTTP |
 | `tests/MobileHomes.Tests` | xUnit tests for Domain and Application, with in-memory fake repositories | Domain, Application |
@@ -106,10 +106,19 @@ classDiagram
         +string? Description
         +DateTimeOffset UploadedAt
         +string UploadedByUserId
+        +Create(details, file, uploader, now)$
+        +Update(details)
     }
     class DocumentType {
         +Guid Id
         +string Name
+        +string NormalizedName
+        +bool IsActive
+        +bool IsConfidential
+        +Rename(name)
+        +Hide()
+        +Show()
+        +SetConfidential(flag)
     }
     class Note {
         +Guid Id
@@ -198,7 +207,14 @@ Notes on the model:
   `timestamptz`).
 - Users and roles are Identity types in Infrastructure. The domain only stores user
   ids (`AuthorUserId`, `UploadedByUserId`).
-- `NoteCategory` and `DocumentType` are created by users as they go.
+- `NoteCategory` and `DocumentType` are created by users as they go (case-insensitive
+  names; Owner/Staff rename or hide them).
+- A `Document` always belongs to a lot (like the paper folder). Its file lives in
+  `IFileStorage` under a generated `StorageKey`; only the metadata is in the database.
+  Details can be changed (also the lot); the file cannot be replaced. Documents can be
+  deleted by Owner/Staff, record and file together.
+- A confidential `DocumentType` hides its documents from the Helper: lists leave them
+  out and direct access answers 404.
 - Only a resident's first and last name are required; everything else may be empty,
   because imported spreadsheet rows can be incomplete.
 
@@ -212,6 +228,14 @@ Notes on the model:
 | `NoteCategories` | unique index on `NormalizedName` (upper case), so names are unique case-insensitively |
 | `Notes` | FKs to `Lots`, `Residents`, `NoteCategories` and users with `RESTRICT`; indexes on `OccurredAt` and `Status` |
 | `NoteFollowUps` | owned by `Note` |
+| `DocumentTypes` | unique index on `NormalizedName` |
+| `Documents` | FKs to `Lots`, `Residents`, `DocumentTypes` and users with `RESTRICT`; indexes on `LotId`, `ResidentId`; unique `StorageKey`. No file bytes |
+
+Uploaded files are stored by `LocalFileStorage` in the folder `FileStorage:RootPath`
+(default `App_Data/files` under the API's content root; git-ignored, never served
+statically), one file per document named by its storage key. Back up this folder
+together with the database. `Documents:MaxFileSizeMb` (default 20) limits uploads.
+Object storage (S3-compatible) can replace it later by implementing `IFileStorage`.
 
 - Ids are `Guid.CreateVersion7()` generated in the domain (`ValueGeneratedNever`).
 - Enums are stored as text.
@@ -248,7 +272,7 @@ Notes on the model:
 | Policy | Roles | Used for |
 |---|---|---|
 | `LoggedIn` | any logged-in user, also with a temporary password | `/api/auth/me`, `logout`, `change-password` |
-| `CanRead` | Owner, Staff, Helper | All GET endpoints, downloading documents |
+| `CanRead` | Owner, Staff, Helper | All GET endpoints, viewing and downloading documents (confidential types: Owner/Staff only, checked in `DocumentService`) |
 | `CanWriteNotes` | Owner, Staff, Helper | Creating and editing own notes, follow-ups (incl. status changes), new note categories |
 | `CanEdit` | Owner, Staff | Everything else that changes data, user management |
 
@@ -270,11 +294,18 @@ Notes on the model:
 3. Saved in one unit of work; the old occupancy stays in the history.
 
 **Upload a document**
-1. The SPA posts a multipart form to `POST /api/lots/{number}/documents`.
-2. `DocumentService` validates type and size (PDF, JPEG, PNG; size limit in config),
-   saves the bytes through `IFileStorage` (key = generated id, never the file name),
-   then saves the `Document` record.
-3. Downloads go through the API (`CanRead`), never through a public file URL.
+1. The SPA posts one multipart form per file to `POST /api/lots/{number}/documents`
+   (`CanEdit`). The endpoint reads the form itself, with a size limit that follows
+   `Documents:MaxFileSizeMb`.
+2. `DocumentService` checks the size and the file type from its first bytes (PDF,
+   JPEG, PNG), checks lot, resident and type (existing or new name), saves the bytes
+   through `IFileStorage` (key = generated id, never the file name), then saves the
+   `Document` record. If the record cannot be saved, the file is deleted again.
+3. Viewing and downloading go through `GET /api/documents/{id}/file` (`CanRead`,
+   `nosniff`, `no-store`), never through a public file URL.
+4. Deleting removes the record first, then the file; a failed file delete is logged
+   and leaves a stray file, never a record without a file. A lot with documents
+   cannot be deleted (`lot.has_documents`).
 
 **Write a note**
 1. Any role posts to `POST /api/notes` with optional date of contact, optional lot

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using MobileHomes.Application.Common;
+using MobileHomes.Domain.Documents;
 using MobileHomes.Domain.Lots;
 using MobileHomes.Domain.Notes;
 using MobileHomes.Domain.Residents;
@@ -48,6 +49,27 @@ internal sealed class NoteCategoryRepository(AppDbContext db) : INoteCategoryRep
         db.NoteCategories.SingleOrDefaultAsync(c => c.Id == id, ct);
 
     public void Add(NoteCategory category) => db.NoteCategories.Add(category);
+}
+
+internal sealed class DocumentRepository(AppDbContext db) : IDocumentRepository
+{
+    public IQueryable<Document> Query() => db.Documents.AsNoTracking();
+
+    public Task<Document?> GetAsync(Guid id, CancellationToken ct) => db.Documents.SingleOrDefaultAsync(d => d.Id == id, ct);
+
+    public void Add(Document document) => db.Documents.Add(document);
+
+    public void Remove(Document document) => db.Documents.Remove(document);
+}
+
+internal sealed class DocumentTypeRepository(AppDbContext db) : IDocumentTypeRepository
+{
+    public IQueryable<DocumentType> Query() => db.DocumentTypes.AsNoTracking();
+
+    public Task<DocumentType?> GetAsync(Guid id, CancellationToken ct) =>
+        db.DocumentTypes.SingleOrDefaultAsync(t => t.Id == id, ct);
+
+    public void Add(DocumentType type) => db.DocumentTypes.Add(type);
 }
 
 internal sealed class SystemClock(TimeProvider time) : IClock

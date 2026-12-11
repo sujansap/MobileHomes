@@ -103,6 +103,39 @@ export interface NoteFilters {
 /** Fired when the server says the session is gone or must change; the AuthProvider reloads /me. */
 export const AUTH_CHANGED_EVENT = 'mh:auth-changed'
 
+export interface DocumentTypeRef {
+  id: string
+  name: string
+  isConfidential: boolean
+}
+
+export interface DocumentItem {
+  id: string
+  lotNumber: number
+  resident: ResidentSummary | null
+  type: DocumentTypeRef
+  documentDate: string | null
+  description: string | null
+  fileName: string
+  contentType: string
+  sizeBytes: number
+  uploadedAt: string
+  uploadedBy: UserRef
+}
+
+export interface DocumentType extends DocumentTypeRef {
+  isActive: boolean
+}
+
+/** Document fields shared by upload and edit. Give typeId or newTypeName. */
+export interface DocumentFields {
+  typeId?: string
+  newTypeName?: string
+  documentDate?: string | null
+  description?: string | null
+  residentId?: string | null
+}
+
 export interface PagedResult<T> {
   items: T[]
   totalCount: number
@@ -206,10 +239,12 @@ export class ApiError extends Error {
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response
   try {
+    // FormData (file uploads) is sent as multipart; the browser sets the boundary itself.
+    const isForm = body instanceof FormData
     response = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: body === undefined || isForm ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(0, 'network', 'Network error')
@@ -287,6 +322,29 @@ export const api = {
     list: (includeHidden = false) => request<NoteCategory[]>('GET', `/note-categories${query({ includeHidden })}`),
     update: (id: string, body: { name: string; isActive: boolean }) =>
       request<NoteCategory>('PUT', `/note-categories/${id}`, body),
+  },
+  documents: {
+    forLot: (n: number) => request<DocumentItem[]>('GET', `/lots/${n}/documents`),
+    forResident: (id: string) => request<DocumentItem[]>('GET', `/residents/${id}/documents`),
+    upload: (n: number, file: File, fields: DocumentFields) => {
+      const form = new FormData()
+      form.set('file', file)
+      for (const [key, value] of Object.entries(fields)) {
+        if (value) form.set(key, value)
+      }
+      return request<DocumentItem>('POST', `/lots/${n}/documents`, form)
+    },
+    update: (id: string, body: DocumentFields & { lotNumber: number }) =>
+      request<DocumentItem>('PUT', `/documents/${id}`, body),
+    remove: (id: string) => request<void>('DELETE', `/documents/${id}`),
+    /** URL for viewing (inline) or downloading the file; the auth cookie goes along. */
+    fileUrl: (id: string, download = false) => `/api/documents/${id}/file${query({ download })}`,
+  },
+  documentTypes: {
+    list: (includeHidden = false) => request<DocumentType[]>('GET', `/document-types${query({ includeHidden })}`),
+    create: (body: { name: string; isConfidential: boolean }) => request<DocumentType>('POST', '/document-types', body),
+    update: (id: string, body: { name: string; isActive: boolean; isConfidential: boolean }) =>
+      request<DocumentType>('PUT', `/document-types/${id}`, body),
   },
   residents: {
     list: (p: { search?: string; page?: number }) =>
