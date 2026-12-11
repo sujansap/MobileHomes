@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api, type ResidentDetail } from '../api'
+import { useCanEdit } from '../authContext'
 import { ErrorMessage } from '../components/common'
 import { useLoad } from '../hooks'
 import { ResidentFields } from '../components/ResidentFields'
@@ -35,6 +36,7 @@ export function ResidentPage() {
   const id = useParams().id!
   const { data: resident, setData, error } = useLoad(() => api.residents.get(id), [id])
   const [editing, setEditing] = useState(false)
+  const canEdit = useCanEdit()
 
   if (error) return <ErrorMessage error={error} />
   if (!resident) return <p>{nl.app.loading}</p>
@@ -48,7 +50,7 @@ export function ResidentPage() {
         <h1>
           {resident.firstName} {resident.lastName}
         </h1>
-        {!editing && (
+        {canEdit && !editing && (
           <div className="actions">
             <button type="button" onClick={() => setEditing(true)}>
               {nl.app.edit}

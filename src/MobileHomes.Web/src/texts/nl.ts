@@ -22,6 +22,50 @@ export const nl = {
   nav: {
     lots: 'Standplaatsen',
     residents: 'Bewoners',
+    users: 'Gebruikers',
+    changePassword: 'Wachtwoord wijzigen',
+    logout: 'Uitloggen',
+  },
+  auth: {
+    login: 'Inloggen',
+    email: 'E-mail',
+    password: 'Wachtwoord',
+    rememberMe: 'Ingelogd blijven',
+    changePassword: 'Wachtwoord wijzigen',
+    mustChange: 'Je hebt een tijdelijk wachtwoord. Kies eerst een eigen wachtwoord.',
+    currentPassword: 'Huidig wachtwoord',
+    newPassword: 'Nieuw wachtwoord',
+    repeatPassword: 'Herhaal nieuw wachtwoord',
+    passwordHint: 'Minimaal 12 tekens. Een zin is makkelijk te onthouden.',
+    passwordsDiffer: 'De nieuwe wachtwoorden zijn niet gelijk.',
+    changed: 'Je wachtwoord is gewijzigd.',
+  },
+  roles: {
+    Owner: 'Eigenaar',
+    Staff: 'Medewerker',
+    Helper: 'Hulp',
+  } as Record<string, string>,
+  users: {
+    users: 'Gebruikers',
+    add: 'Gebruiker toevoegen',
+    name: 'Naam',
+    email: 'E-mail',
+    role: 'Rol',
+    status: 'Status',
+    active: 'Actief',
+    inactive: 'Inactief',
+    locked: 'Geblokkeerd',
+    mustChange: 'Tijdelijk wachtwoord',
+    lastLogin: 'Laatst ingelogd',
+    never: 'Nooit',
+    temporaryPassword: 'Tijdelijk wachtwoord',
+    temporaryHint: 'Geef dit persoonlijk door. De gebruiker kiest bij de eerste keer inloggen een eigen wachtwoord.',
+    resetPassword: 'Wachtwoord resetten',
+    deactivate: 'Deactiveren',
+    activate: 'Activeren',
+    confirmDeactivate: (name: string) => `${name} deactiveren? Deze persoon kan dan niet meer inloggen.`,
+    you: '(jij)',
+    resetDone: (name: string) => `Nieuw tijdelijk wachtwoord ingesteld voor ${name}.`,
   },
   lot: {
     lot: 'Standplaats',
@@ -130,11 +174,31 @@ export const nl = {
     'resident.email_invalid': 'Het e-mailadres is niet geldig.',
     'resident.phone_required': 'Een telefoonnummer mag niet leeg zijn.',
     'resident.remarks_too_long': 'Opmerkingen mogen maximaal 4000 tekens zijn.',
+    'auth.required': 'Log opnieuw in.',
+    'auth.invalid_credentials': 'E-mail of wachtwoord klopt niet.',
+    'auth.locked_out': 'Te veel pogingen. Het account is 15 minuten geblokkeerd.',
+    'auth.password_change_required': 'Kies eerst een eigen wachtwoord.',
+    'auth.forbidden': 'Dit mag je niet met jouw rol.',
+    'auth.wrong_password': 'Het huidige wachtwoord klopt niet.',
+    'user.password_too_short': 'Een wachtwoord moet minimaal 12 tekens hebben.',
+    'user.password_unchanged': 'Het nieuwe wachtwoord moet anders zijn dan het huidige.',
+    'user.email_taken': 'Er is al een gebruiker met dit e-mailadres.',
+    'user.email_invalid': 'Het e-mailadres is niet geldig.',
+    'user.name_required': 'Vul een naam in.',
+    'user.role_invalid': 'Kies een rol.',
+    'user.not_found': 'Gebruiker niet gevonden.',
+    'user.cannot_change_self': 'Je kunt je eigen rol niet wijzigen en jezelf niet deactiveren.',
+    'user.last_owner': 'Er moet altijd minstens één actieve eigenaar zijn.',
   } as Record<string, string>,
 }
 
 export function errorText(code: string | undefined): string {
   return (code && nl.errors[code]) || nl.errors.generic
+}
+
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return nl.app.none
+  return new Date(iso).toLocaleString('nl-NL', { dateStyle: 'short', timeStyle: 'short' })
 }
 
 export function formatDate(iso: string | null | undefined): string {

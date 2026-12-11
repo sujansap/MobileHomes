@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api, today, type GroundTenure, type LotDetail, type Occupancy, type ResidentInput } from '../api'
+import { useCanEdit } from '../authContext'
 import { ErrorMessage } from '../components/common'
 import { useLoad } from '../hooks'
 import { ResidentFields } from '../components/ResidentFields'
@@ -19,6 +20,7 @@ export function LotPage() {
   const { data: lot, setData: setLot, error } = useLoad(() => api.lots.get(number), [number])
   const [panel, setPanel] = useState<Panel>('none')
   const [actionError, setActionError] = useState<unknown>()
+  const canEdit = useCanEdit()
 
   const run = async (action: () => Promise<LotDetail>) => {
     try {
@@ -60,29 +62,31 @@ export function LotPage() {
           {t.lot} {lot.number}{' '}
           <span className={`badge ${current ? '' : 'badge-empty'}`}>{current ? t.occupied : t.empty}</span>
         </h1>
-        <div className="actions">
-          <button type="button" onClick={() => toggle('new')}>
-            {o.newOccupants}
-          </button>
-          {current && (
-            <>
-              <button type="button" onClick={() => toggle('add')}>
-                {o.addResident}
-              </button>
-              <button type="button" onClick={() => toggle('tenure')}>
-                {o.changeTenure}
-              </button>
-              <button type="button" onClick={() => toggle('end')}>
-                {o.end}
-              </button>
-            </>
-          )}
-          {!current && lot.history.length === 0 && (
-            <button type="button" className="danger" onClick={remove}>
-              {nl.app.delete}
+        {canEdit && (
+          <div className="actions">
+            <button type="button" onClick={() => toggle('new')}>
+              {o.newOccupants}
             </button>
-          )}
-        </div>
+            {current && (
+              <>
+                <button type="button" onClick={() => toggle('add')}>
+                  {o.addResident}
+                </button>
+                <button type="button" onClick={() => toggle('tenure')}>
+                  {o.changeTenure}
+                </button>
+                <button type="button" onClick={() => toggle('end')}>
+                  {o.end}
+                </button>
+              </>
+            )}
+            {!current && lot.history.length === 0 && (
+              <button type="button" className="danger" onClick={remove}>
+                {nl.app.delete}
+              </button>
+            )}
+          </div>
+        )}
       </header>
 
       <ErrorMessage error={actionError} />
@@ -122,7 +126,7 @@ export function LotPage() {
         <OccupancyCard
           occupancy={current}
           onRemove={
-            current.residents.length > 1
+            canEdit && current.residents.length > 1
               ? (id, name) => confirm(o.confirmRemove(name)) && run(() => api.lots.removeResident(number, id))
               : undefined
           }

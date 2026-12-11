@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api } from '../api'
+import { useCanEdit } from '../authContext'
 import { ErrorMessage, Pager } from '../components/common'
 import { useLoad } from '../hooks'
 import { nl } from '../texts/nl'
@@ -13,16 +14,19 @@ export function ResidentsPage() {
   const page = Number(params.get('pagina') ?? '1')
   const [searchInput, setSearchInput] = useState(search)
   const { data, error } = useLoad(() => api.residents.list({ search, page }), [search, page])
+  const canEdit = useCanEdit()
 
   return (
     <section>
       <header className="page-header">
         <h1>{t.residents}</h1>
-        <div className="actions">
-          <Link to="/bewoners/nieuw" className="button">
-            {t.new}
-          </Link>
-        </div>
+        {canEdit && (
+          <div className="actions">
+            <Link to="/bewoners/nieuw" className="button">
+              {t.new}
+            </Link>
+          </div>
+        )}
       </header>
 
       <form

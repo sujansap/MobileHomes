@@ -8,7 +8,7 @@
 - **Database:** PostgreSQL via EF Core (Npgsql).
 - **Files:** uploaded documents are stored outside the database, behind
   `IFileStorage` (local folder first; S3-compatible storage later if needed).
-- **Auth:** ASP.NET Core Identity, cookie login. Roles: Owner, Staff, Helper.
+- **Auth:** ASP.NET Core Identity, cookie login by email. Roles: Owner, Staff, Helper.
 - **One installation per park** (single-tenant): each park has its own deployment,
   database and file storage. Park-specific values (name, logo, settings) come from
   configuration, not code.
@@ -27,8 +27,8 @@ flowchart TD
 |---|---|---|
 | `MobileHomes.Domain` | Entities, value objects, enums, domain rules. No packages. | nothing |
 | `MobileHomes.Application` | Use-case services (`LotService`, `ResidentService`), DTOs, validation, CSV import parsing, interfaces: repositories, `IQueryRunner`, `IUnitOfWork`, `IFileStorage`, `ICurrentUser`, `IClock` | Domain |
-| `MobileHomes.Infrastructure` | `AppDbContext` (EF Core; Identity from 002), entity configurations, migrations (`Persistence/Migrations`), repository implementations, `LocalFileStorage` | Application |
-| `MobileHomes.Api` | Minimal API endpoint groups under `/api` (`Endpoints/`), exception → ProblemDetails mapping, Identity login endpoints, authorization policies, DI wiring, serves the SPA | Application, Infrastructure |
+| `MobileHomes.Infrastructure` | `AppDbContext` (EF Core + Identity), `AppUser` and `IdentityService` (`Identity/`), entity configurations, migrations (`Persistence/Migrations`), repository implementations, `LocalFileStorage` | Application |
+| `MobileHomes.Api` | Minimal API endpoint groups under `/api` (`Endpoints/`), auth endpoints, cookie and policy setup and the `create-owner` command (`Auth/`), exception → ProblemDetails mapping, DI wiring (`AppSetup`), serves the SPA | Application, Infrastructure |
 | `MobileHomes.Web` | React pages (`pages/`), components, typed API client (`api.ts`), Dutch UI texts (`texts/nl.ts`) | the API over HTTP |
 | `tests/MobileHomes.Tests` | xUnit tests for Domain and Application, with in-memory fake repositories | Domain, Application |
 
@@ -193,15 +193,40 @@ Notes on the model:
 - The SPA translates codes with `errorText(code)` from `texts/nl.ts`; the message
   text from the API is for developers only.
 
+## Authentication
+- ASP.NET Core Identity (`AppUser : IdentityUser` in Infrastructure with
+  `DisplayName`, `IsActive`, `MustChangePassword`, `CreatedAt`, `LastLoginAt`), one
+  role per user. Roles are seeded by migration `AddIdentity`.
+- Login by email; cookie `MobileHomes.Auth` (`HttpOnly`, `SameSite=Strict`, `Secure`
+  outside Development), 14 days sliding when "Ingelogd blijven" is ticked, otherwise
+  a session cookie. API calls get 401/403 ProblemDetails, never redirects.
+- Passwords ≥ 12 characters, no composition rules. Lockout: 5 failures → 15 minutes.
+- Deactivation, role and password changes renew the security stamp; cookies are
+  re-validated every minute, so those changes end other sessions within a minute.
+- Accounts are created by Owner/Staff with a temporary password
+  (`MustChangePassword`); the claim `mh:must_change_password` blocks every policy
+  except `LoggedIn` until the user picks their own password.
+- The first Owner (or a new one when none is active) is created on the server with
+  `dotnet run --project src/MobileHomes.Api -- create-owner <email> "<name>"`.
+- Account rules live in `UserService` (Application) over `IIdentityService`;
+  `ICurrentUser` gives the logged-in user's id.
+
 ## Authorization
-Until feature 002 the API has no login and refuses to start outside the Development
-environment.
 
 | Policy | Roles | Used for |
 |---|---|---|
+| `LoggedIn` | any logged-in user, also with a temporary password | `/api/auth/me`, `logout`, `change-password` |
 | `CanRead` | Owner, Staff, Helper | All GET endpoints, downloading documents |
-| `CanWriteNotes` | Owner, Staff, Helper | Creating notes and note categories |
+| `CanWriteNotes` | Owner, Staff, Helper | Creating notes and note categories (notes feature) |
 | `CanEdit` | Owner, Staff | Everything else that changes data, user management |
+
+- The fallback policy requires a logged-in user, so an endpoint without a policy is
+  never public. Only `POST /api/auth/login` is anonymous.
+- `CanRead`, `CanEdit` and the fallback also require that the password is not
+  temporary.
+- `tests/MobileHomes.Tests/Api/EndpointAuthorizationTests` builds the real endpoint
+  table and fails when an endpoint lacks the expected policy.
+- The SPA hides actions a role cannot use (`useCanEdit()`); the API enforces it.
 
 ## Main flows
 **Change of owner on a lot**

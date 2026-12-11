@@ -3,6 +3,25 @@
 export type GroundTenure = 'Owned' | 'Rented'
 export type LotStatus = 'Occupied' | 'Empty'
 export type BillingPreference = 'Online' | 'Post'
+export type Role = 'Owner' | 'Staff' | 'Helper'
+
+export interface CurrentUser {
+  id: string
+  email: string
+  displayName: string
+  role: Role
+  mustChangePassword: boolean
+}
+
+export interface User extends CurrentUser {
+  isActive: boolean
+  isLockedOut: boolean
+  createdAt: string
+  lastLoginAt: string | null
+}
+
+/** Fired when the server says the session is gone or must change; the AuthProvider reloads /me. */
+export const AUTH_CHANGED_EVENT = 'mh:auth-changed'
 
 export interface PagedResult<T> {
   items: T[]
@@ -118,6 +137,9 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
   if (!response.ok) {
     const problem = await response.json().catch(() => ({}))
+    const sessionProblem =
+      (response.status === 401 && !path.startsWith('/auth/')) || problem.code === 'auth.password_change_required'
+    if (sessionProblem) window.dispatchEvent(new Event(AUTH_CHANGED_EVENT))
     throw new ApiError(response.status, problem.code, problem.title ?? response.statusText)
   }
 
@@ -134,6 +156,24 @@ function query(params: Record<string, string | number | undefined | null>): stri
 }
 
 export const api = {
+  auth: {
+    login: (email: string, password: string, rememberMe: boolean) =>
+      request<CurrentUser>('POST', '/auth/login', { email, password, rememberMe }),
+    logout: () => request<void>('POST', '/auth/logout'),
+    me: () => request<CurrentUser>('GET', '/auth/me'),
+    changePassword: (currentPassword: string, newPassword: string) =>
+      request<CurrentUser>('POST', '/auth/change-password', { currentPassword, newPassword }),
+  },
+  users: {
+    list: () => request<User[]>('GET', '/users'),
+    create: (body: { email: string; displayName: string; role: Role; temporaryPassword: string }) =>
+      request<User>('POST', '/users', body),
+    update: (id: string, body: { displayName: string; role: Role }) => request<User>('PUT', `/users/${id}`, body),
+    resetPassword: (id: string, temporaryPassword: string) =>
+      request<User>('POST', `/users/${id}/reset-password`, { temporaryPassword }),
+    deactivate: (id: string) => request<User>('POST', `/users/${id}/deactivate`),
+    activate: (id: string) => request<User>('POST', `/users/${id}/activate`),
+  },
   lots: {
     list: (p: { search?: string; status?: LotStatus | ''; tenure?: GroundTenure | ''; page?: number }) =>
       request<PagedResult<LotListItem>>('GET', `/lots${query(p)}`),
