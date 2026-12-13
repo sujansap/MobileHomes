@@ -1,6 +1,6 @@
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api } from '../api'
-import { ErrorMessage } from '../components/common'
+import { ErrorMessage, Loading } from '../components/common'
 import { NoteForm } from '../components/NoteForm'
 import { useLoad } from '../hooks'
 import { nl } from '../texts/nl'
@@ -19,7 +19,7 @@ export function NewNotePage() {
   )
 
   if (error) return <ErrorMessage error={error} />
-  if (residentId && resident === undefined) return <p>{nl.app.loading}</p>
+  if (residentId && resident === undefined) return <Loading />
 
   // A resident's current lot is the natural default when starting from their page.
   const currentLot = resident?.lots.find((l) => l.endDate === null)?.lotNumber ?? null

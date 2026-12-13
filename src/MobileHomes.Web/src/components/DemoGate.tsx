@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { DEMO_ASLEEP_EVENT } from '../demo'
 import { nl } from '../texts/nl'
+import { Welcome } from './Welcome'
 
 const t = nl.demo
 const RETRY_MS = 3000
@@ -58,18 +59,16 @@ export function DemoGate({ children }: { children: ReactNode }) {
       <p className="demo-bar">{t.bar}</p>
       {state === 'ready' && children}
       {state === 'waiting' && (
-        <main className="narrow">
-          <h1>{nl.app.name}</h1>
+        <Welcome>
           <div className="panel" role="status">
             <div className="spinner" aria-hidden="true" />
             <p>{t.starting}</p>
             <p className="muted">{t.startingHelp}</p>
           </div>
-        </main>
+        </Welcome>
       )}
       {state === 'failed' && (
-        <main className="narrow">
-          <h1>{nl.app.name}</h1>
+        <Welcome>
           <div className="panel">
             <p className="error" role="alert">
               {t.failed}
@@ -78,7 +77,7 @@ export function DemoGate({ children }: { children: ReactNode }) {
               {t.retry}
             </button>
           </div>
-        </main>
+        </Welcome>
       )}
     </>
   )

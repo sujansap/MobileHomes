@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api } from '../api'
 import { useCanEdit } from '../authContext'
-import { ErrorMessage, Pager } from '../components/common'
+import { Empty, ErrorMessage, Loading, Pager } from '../components/common'
 import { useLoad } from '../hooks'
 import { nl } from '../texts/nl'
 
@@ -22,7 +22,7 @@ export function ResidentsPage() {
         <h1>{t.residents}</h1>
         {canEdit && (
           <div className="actions">
-            <Link to="/bewoners/nieuw" className="button">
+            <Link to="/bewoners/nieuw" className="button primary-link">
               {t.new}
             </Link>
             <Link to="/bewoners/importeren" className="button">
@@ -51,10 +51,11 @@ export function ResidentsPage() {
       </form>
 
       <ErrorMessage error={error} />
-      {!data && !error && <p>{nl.app.loading}</p>}
+      {!data && !error && <Loading />}
       {data && (
         <>
-          <table className="list">
+          {data.items.length === 0 && <Empty>{t.noResults}</Empty>}
+          <table className="list" hidden={data.items.length === 0}>
             <thead>
               <tr>
                 <th>{t.name}</th>

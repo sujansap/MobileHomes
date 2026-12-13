@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { api, today, type ImportResult } from '../api'
 import { useCanEdit } from '../authContext'
-import { ErrorMessage } from '../components/common'
+import { ErrorMessage, Loading } from '../components/common'
 import { errorText, nl } from '../texts/nl'
 
 const t = nl.import
@@ -97,7 +97,7 @@ export function ImportPage() {
         </div>
       </form>
 
-      {busy && <p>{nl.app.loading}</p>}
+      {busy && <Loading />}
       <ErrorMessage error={error} />
 
       {preview && (

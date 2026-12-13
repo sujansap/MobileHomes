@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { PagedResult } from '../api'
 import { codeOf } from '../hooks'
 import { errorText, nl } from '../texts/nl'
@@ -9,6 +10,19 @@ export function ErrorMessage({ error }: { error: unknown }) {
       {errorText(codeOf(error))}
     </p>
   )
+}
+
+export function Loading() {
+  return (
+    <p className="loading" role="status">
+      {nl.app.loading}
+    </p>
+  )
+}
+
+/** Shown in place of a list that has nothing in it. */
+export function Empty({ children }: { children: ReactNode }) {
+  return <p className="empty">{children}</p>
 }
 
 export function Pager<T>({ result, onPage }: { result: PagedResult<T>; onPage: (page: number) => void }) {

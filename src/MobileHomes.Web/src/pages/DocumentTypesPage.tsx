@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api, type DocumentType } from '../api'
 import { useCanEdit } from '../authContext'
 import { ErrorMessage } from '../components/common'
+import { Confidential } from '../components/Confidential'
 import { useLoad } from '../hooks'
 import { nl } from '../texts/nl'
 
@@ -37,7 +38,7 @@ export function DocumentTypesPage() {
       <h1>{t.types}</h1>
       <p className="muted">{t.typesHelp}</p>
       <p className="muted">
-        🔒 {t.confidential}: {t.confidentialHelp}
+        <Confidential /> {t.confidential}: {t.confidentialHelp}
       </p>
       <ErrorMessage error={error ?? saveError} />
       {types && types.length === 0 && <p className="muted">{t.noTypes}</p>}
@@ -64,7 +65,7 @@ export function DocumentTypesPage() {
               ) : (
                 <>
                   <span className={type.isActive ? '' : 'muted'}>
-                    {type.isConfidential && <span title={t.confidential}>🔒 </span>}
+                    {type.isConfidential && <Confidential />}
                     {type.name} {!type.isActive && `(${t.hidden})`}
                   </span>
                   <div className="actions">

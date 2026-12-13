@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api, type ResidentDetail } from '../api'
 import { useCanEdit } from '../authContext'
-import { ErrorMessage } from '../components/common'
+import { Empty, ErrorMessage, Loading } from '../components/common'
 import { DocumentsSection } from '../components/DocumentsSection'
 import { NotesSection } from '../components/NoteList'
 import { useLoad } from '../hooks'
@@ -41,7 +41,7 @@ export function ResidentPage() {
   const canEdit = useCanEdit()
 
   if (error) return <ErrorMessage error={error} />
-  if (!resident) return <p>{nl.app.loading}</p>
+  if (!resident) return <Loading />
 
   return (
     <section>
@@ -61,34 +61,39 @@ export function ResidentPage() {
         )}
       </header>
 
-      {editing ? (
-        <ResidentForm
-          initial={fromDetail(resident)}
-          onSave={async (value) => {
-            setData(await api.residents.update(id, toInput(value)))
-            setEditing(false)
-          }}
-          onCancel={() => setEditing(false)}
-        />
-      ) : (
-        <ResidentView resident={resident} />
-      )}
-
-      <h2>{t.lots}</h2>
-      {resident.lots.length === 0 && <p className="muted">{t.noLots}</p>}
-      <ul className="residents">
-        {resident.lots.map((l) => (
-          <li key={`${l.lotNumber}-${l.startDate}`}>
-            <Link to={`/standplaatsen/${l.lotNumber}`}>
-              {nl.lot.lot} {l.lotNumber}
-            </Link>
-            <span className="muted">
-              {formatDate(l.startDate)} – {l.endDate ? formatDate(l.endDate) : t.current} ·{' '}
-              {nl.tenure[l.groundTenure]}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <div className="split">
+        <div>
+          {editing ? (
+            <ResidentForm
+              initial={fromDetail(resident)}
+              onSave={async (value) => {
+                setData(await api.residents.update(id, toInput(value)))
+                setEditing(false)
+              }}
+              onCancel={() => setEditing(false)}
+            />
+          ) : (
+            <ResidentView resident={resident} />
+          )}
+        </div>
+        <aside>
+          <h2>{t.lots}</h2>
+          {resident.lots.length === 0 && <Empty>{t.noLots}</Empty>}
+          <ul className="timeline">
+            {resident.lots.map((l) => (
+              <li key={`${l.lotNumber}-${l.startDate}`} className={l.endDate ? '' : 'now'}>
+                <Link to={`/standplaatsen/${l.lotNumber}`}>
+                  {nl.lot.lot} {l.lotNumber}
+                </Link>
+                <div className="muted small">
+                  {formatDate(l.startDate)} – {l.endDate ? formatDate(l.endDate) : t.current} ·{' '}
+                  {l.groundTenure === 'Unknown' ? nl.lot.tenureUnknown : nl.tenure[l.groundTenure]}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      </div>
 
       <DocumentsSection residentId={resident.id} />
       <NotesSection residentId={resident.id} />

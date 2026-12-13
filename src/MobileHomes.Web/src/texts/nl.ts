@@ -90,6 +90,7 @@ export const nl = {
     to: 'Tot en met',
     onlyGeneral: 'Alleen algemeen',
     showVoided: 'Toon vervallen',
+    moreFilters: (active: number) => (active > 0 ? `Meer filters (${active})` : 'Meer filters'),
     categories: 'Categorieën',
     hidden: 'verborgen',
     hide: 'Verbergen',
@@ -154,8 +155,14 @@ export const nl = {
     history: 'Eerdere bewoning',
     noHistory: 'Geen eerdere bewoning.',
     since: 'Sinds',
-    period: 'Periode',
     backToList: '← Alle standplaatsen',
+    summary: (total: number, empty: number) =>
+      `${total} ${total === 1 ? 'standplaats' : 'standplaatsen'} · ${empty} leeg`,
+    view: 'Weergave',
+    tiles: 'Tegels',
+    list: 'Lijst',
+    tenureUnknown: 'Grond onbekend',
+    noResults: 'Geen standplaatsen gevonden.',
   },
   tenure: {
     label: 'Grond',
@@ -184,6 +191,7 @@ export const nl = {
     newBadge: 'nieuw',
   },
   resident: {
+    noResults: 'Geen bewoners gevonden.',
     resident: 'Bewoner',
     residents: 'Bewoners',
     new: 'Nieuwe bewoner',

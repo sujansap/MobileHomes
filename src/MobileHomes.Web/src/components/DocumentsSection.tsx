@@ -4,7 +4,8 @@ import { api, type DocumentItem, type Occupancy, type ResidentSummary } from '..
 import { useCanEdit } from '../authContext'
 import { codeOf, useLoad } from '../hooks'
 import { errorText, formatDate, formatDateTime, formatSize, nl } from '../texts/nl'
-import { ErrorMessage } from './common'
+import { Empty, ErrorMessage } from './common'
+import { Confidential } from './Confidential'
 import { DocumentTypePicker, type TypeChoice } from './DocumentTypePicker'
 
 const t = nl.documents
@@ -63,7 +64,7 @@ export function DocumentsSection({
         <h2>{t.documents}</h2>
         {canEdit && (
           <span className="actions">
-            <Link to="/documenttypes">{t.manageTypes}</Link>
+            <Link to="/documenttypes" className="quiet">{t.manageTypes}</Link>
             <button type="button" onClick={() => setUploadOpen(!uploadOpen)}>
               {t.upload}
             </button>
@@ -79,7 +80,7 @@ export function DocumentsSection({
         />
       )}
       <ErrorMessage error={error} />
-      {data && data.length === 0 && <p className="muted">{t.none}</p>}
+      {data && data.length === 0 && <Empty>{t.none}</Empty>}
       {showFilter && (
         <div className="filters">
           <label>
@@ -97,7 +98,7 @@ export function DocumentsSection({
           </label>
         </div>
       )}
-      {showFilter && visible.length === 0 && <p className="muted">{t.noneForFilter}</p>}
+      {showFilter && visible.length === 0 && <Empty>{t.noneForFilter}</Empty>}
       {visible.length > 0 && (
         <ul className="documents">
           {visible.map((d) => (
@@ -301,9 +302,15 @@ function DocumentRow({
 
   return (
     <li>
+      <div className="document-file">
+        <a href={api.documents.fileUrl(d.id)} target="_blank" rel="noopener">
+          {d.fileName}
+        </a>
+        <span className="muted small"> · {formatSize(d.sizeBytes)}</span>
+      </div>
       <div className="note-meta">
         <span className="badge badge-info">
-          {d.type.isConfidential && <span title={t.confidential}>🔒 </span>}
+          {d.type.isConfidential && <Confidential />}
           {d.type.name}
         </span>
         {d.documentDate && <span>{formatDate(d.documentDate)}</span>}
@@ -311,18 +318,12 @@ function DocumentRow({
         {d.resident && <Link to={`/bewoners/${d.resident.id}`}>{fullName(d.resident)}</Link>}
       </div>
       {d.description && <p className="document-description">{d.description}</p>}
-      <div className="document-file">
-        <a href={api.documents.fileUrl(d.id)} target="_blank" rel="noopener">
-          {d.fileName}
-        </a>
-        <span className="muted small"> · {formatSize(d.sizeBytes)}</span>
-      </div>
       <div className="muted small">{t.uploadedBy(d.uploadedBy.name, formatDateTime(d.uploadedAt))}</div>
       <div className="actions">
-        <a href={api.documents.fileUrl(d.id)} target="_blank" rel="noopener">
+        <a className="quiet" href={api.documents.fileUrl(d.id)} target="_blank" rel="noopener">
           {t.view}
         </a>
-        <a href={api.documents.fileUrl(d.id, true)}>{t.download}</a>
+        <a className="quiet" href={api.documents.fileUrl(d.id, true)}>{t.download}</a>
         {canEdit && (
           <>
             <button type="button" className="link" onClick={() => setEditing(true)}>
