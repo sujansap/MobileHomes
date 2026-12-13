@@ -140,6 +140,7 @@ public sealed class LotService(
 
     public async Task<LotDetail> StartOccupancyAsync(int number, NewOccupancyInput input, CancellationToken ct)
     {
+        RequireKnownTenure(input.GroundTenure);
         var lot = await RequireAsync(number, ct);
 
         var existingIds = (input.ResidentIds ?? []).ToList();
@@ -167,6 +168,7 @@ public sealed class LotService(
 
     public async Task<LotDetail> ChangeTenureAsync(int number, ChangeTenureInput input, CancellationToken ct)
     {
+        RequireKnownTenure(input.GroundTenure);
         var lot = await RequireAsync(number, ct);
         lot.ChangeTenure(input.GroundTenure);
         await unitOfWork.SaveChangesAsync(ct);
@@ -204,6 +206,15 @@ public sealed class LotService(
         lot.RemoveResident(residentId);
         await unitOfWork.SaveChangesAsync(ct);
         return await ToDetailAsync(lot, ct);
+    }
+
+    /// <summary>Only the import may leave the ground unknown; a person has to choose.</summary>
+    private static void RequireKnownTenure(GroundTenure tenure)
+    {
+        if (tenure == GroundTenure.Unknown)
+        {
+            throw new ValidationException("occupancy.tenure_required", "Choose whether the ground is owned or rented.");
+        }
     }
 
     private async Task<Lot> RequireAsync(int number, CancellationToken ct) =>

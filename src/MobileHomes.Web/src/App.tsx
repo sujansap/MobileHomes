@@ -4,6 +4,7 @@ import { useAuth, useCanEdit } from './authContext'
 import { AuthProvider } from './components/AuthProvider'
 import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { DocumentTypesPage } from './pages/DocumentTypesPage'
+import { ImportPage } from './pages/ImportPage'
 import { LoginPage } from './pages/LoginPage'
 import { LotPage } from './pages/LotPage'
 import { LotsPage } from './pages/LotsPage'
@@ -83,6 +84,7 @@ function Gate() {
         <Route path="standplaatsen/:number" element={<LotPage />} />
         <Route path="bewoners" element={<ResidentsPage />} />
         <Route path="bewoners/nieuw" element={<NewResidentPage />} />
+        <Route path="bewoners/importeren" element={<ImportPage />} />
         <Route path="bewoners/:id" element={<ResidentPage />} />
         <Route path="logboek" element={<NotesPage />} />
         <Route path="logboek/nieuw" element={<NewNotePage />} />

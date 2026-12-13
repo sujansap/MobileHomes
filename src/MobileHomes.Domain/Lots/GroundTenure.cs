@@ -5,4 +5,7 @@ public enum GroundTenure
 {
     Owned,
     Rented,
+
+    /// <summary>Not known yet: set by the spreadsheet import, which has no such column.</summary>
+    Unknown,
 }

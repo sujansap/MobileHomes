@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using MobileHomes.Api.Auth;
 using MobileHomes.Api.Endpoints;
 using MobileHomes.Application.Documents;
+using MobileHomes.Application.Import;
 using MobileHomes.Application.Lots;
 using MobileHomes.Application.Notes;
 using MobileHomes.Application.Residents;
@@ -35,6 +36,7 @@ public static class AppSetup
         builder.Services.AddScoped<NoteCategoryService>();
         builder.Services.AddScoped<DocumentService>();
         builder.Services.AddScoped<DocumentTypeService>();
+        builder.Services.AddScoped<ResidentImportService>();
 
         builder.Services.AddProblemDetails();
         builder.Services.AddExceptionHandler<AppExceptionHandler>();
@@ -62,6 +64,7 @@ public static class AppSetup
         app.MapResidentEndpoints();
         app.MapNoteEndpoints();
         app.MapDocumentEndpoints();
+        app.MapImportEndpoints();
         return app;
     }
 }

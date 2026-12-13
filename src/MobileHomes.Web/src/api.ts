@@ -1,6 +1,7 @@
 // Typed client for the MobileHomes API. Types mirror the Application DTOs.
 
-export type GroundTenure = 'Owned' | 'Rented'
+/** 'Unknown' only comes from the spreadsheet import; it cannot be chosen by hand. */
+export type GroundTenure = 'Owned' | 'Rented' | 'Unknown'
 export type LotStatus = 'Occupied' | 'Empty'
 export type BillingPreference = 'Online' | 'Post'
 export type Role = 'Owner' | 'Staff' | 'Helper'
@@ -134,6 +135,18 @@ export interface DocumentFields {
   documentDate?: string | null
   description?: string | null
   residentId?: string | null
+}
+
+/** What an import will do (preview) or has done. Codes are translated with errorText(). */
+export interface ImportResult {
+  residentCount: number
+  lotCount: number
+  newLotCount: number
+  errors: { row: number; column: string; code: string }[]
+  skippedLots: { lotNumber: number; code: string }[]
+  billingValues: { value: string; preference: BillingPreference; count: number }[]
+  repeatedNames: string[]
+  ignoredColumns: string[]
 }
 
 export interface PagedResult<T> {
@@ -270,6 +283,13 @@ function query(params: Record<string, string | number | boolean | undefined | nu
   return text ? `?${text}` : ''
 }
 
+function importForm(file: File, startDate: string): FormData {
+  const form = new FormData()
+  form.set('file', file)
+  form.set('startDate', startDate)
+  return form
+}
+
 export const api = {
   auth: {
     login: (email: string, password: string, rememberMe: boolean) =>
@@ -339,6 +359,12 @@ export const api = {
     remove: (id: string) => request<void>('DELETE', `/documents/${id}`),
     /** URL for viewing (inline) or downloading the file; the auth cookie goes along. */
     fileUrl: (id: string, download = false) => `/api/documents/${id}/file${query({ download })}`,
+  },
+  import: {
+    preview: (file: File, startDate: string) =>
+      request<ImportResult>('POST', '/import/residents/preview', importForm(file, startDate)),
+    run: (file: File, startDate: string) =>
+      request<ImportResult>('POST', '/import/residents', importForm(file, startDate)),
   },
   documentTypes: {
     list: (includeHidden = false) => request<DocumentType[]>('GET', `/document-types${query({ includeHidden })}`),
