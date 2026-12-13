@@ -19,6 +19,8 @@ sites change them now and then.
      on a name that does not end in `_demo`.
    - Click *Connect*, choose that database and the **.NET** format, and turn
      *connection pooling* off. Copy the text that starts with `Host=`.
+   - Check that the text contains `Database=mobilehomes_demo`. Neon selects its own
+     default database, `neondb`, first.
 3. **App:** create a free account on [render.com](https://render.com), choose
    *New → Blueprint*, and give it access to this GitHub repository.
    - `ConnectionStrings__Default`: the text from step 2.
@@ -50,9 +52,16 @@ Look at the logs of `mobilehomes-demo-api`:
 
 | Message | Cause |
 |---|---|
-| `only runs on a database whose name ends in '_demo'` | Wrong database in the connection string |
+| `only runs on a database whose name ends in '_demo'` | Wrong database in the connection string; see below |
 | `Demo:Password must have at least 12 characters` | Password missing or too short |
 | `Connection string 'Default' is missing` | `ConnectionStrings__Default` is empty |
+
+**Wrong database, `(found 'neondb')`:** the connection string still names Neon's default
+database. Creating `mobilehomes_demo` in Neon is not enough:
+1. In Render, open `mobilehomes-demo-api` → *Environment* and change `Database=neondb`
+   to `Database=mobilehomes_demo` in `ConnectionStrings__Default`.
+2. Save **and deploy**; saving only does not restart the app with the new value.
+3. Read the log of the newest deploy. Older deploys keep showing the old error.
 
 If the API runs but the website keeps waiting, the address from step 4 is wrong. Free
 plans also have monthly limits; when one is used up, the demo stops until next month.
