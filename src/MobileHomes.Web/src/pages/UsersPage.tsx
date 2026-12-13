@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { api, type Role, type User } from '../api'
 import { useAuth, useCanEdit } from '../authContext'
-import { ErrorMessage } from '../components/common'
+import { ErrorMessage, Loading } from '../components/common'
 import { useLoad } from '../hooks'
 import { formatDateTime, nl } from '../texts/nl'
 
@@ -57,7 +57,7 @@ export function UsersPage() {
 
       <ErrorMessage error={error ?? actionError} />
       {message && <p className="success">{message}</p>}
-      {!users && !error && <p>{nl.app.loading}</p>}
+      {!users && !error && <Loading />}
 
       {users && (
         <table className="list">
@@ -134,9 +134,9 @@ export function UsersPage() {
 function StatusBadges({ user }: { user: User }) {
   return (
     <>
-      <span className={`badge ${user.isActive ? '' : 'badge-empty'}`}>{user.isActive ? t.active : t.inactive}</span>
+      <span className={`badge ${user.isActive ? '' : 'badge-info'}`}>{user.isActive ? t.active : t.inactive}</span>
       {user.isLockedOut && <span className="badge badge-empty"> {t.locked}</span>}
-      {user.mustChangePassword && <span className="badge"> {t.mustChange}</span>}
+      {user.mustChangePassword && <span className="badge badge-info"> {t.mustChange}</span>}
     </>
   )
 }

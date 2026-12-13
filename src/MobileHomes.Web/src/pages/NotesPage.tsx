@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api, type NoteCategory, type NoteStatusFilter } from '../api'
 import { useCanEdit } from '../authContext'
-import { ErrorMessage, Pager } from '../components/common'
+import { ErrorMessage, Loading, Pager } from '../components/common'
 import { NoteList } from '../components/NoteList'
 import { startOfLocalDay } from '../dates'
 import { useLoad } from '../hooks'
@@ -28,6 +28,9 @@ export function NotesPage() {
   }
   const [searchInput, setSearchInput] = useState(filters.search)
   const [lotInput, setLotInput] = useState(filters.lot)
+  const activeMore = [filters.lot, filters.fromDate, filters.toDate, filters.general, filters.includeVoided].filter(Boolean)
+    .length
+  const [showMore, setShowMore] = useState(activeMore > 0)
   const [showCategories, setShowCategories] = useState(false)
 
   const { data, error } = useLoad(
@@ -90,16 +93,6 @@ export function NotesPage() {
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
         />
-        <input
-          type="number"
-          min={1}
-          className="lot-filter"
-          aria-label={t.lot}
-          placeholder={t.lotNumberPlaceholder}
-          value={lotInput}
-          disabled={filters.general}
-          onChange={(e) => setLotInput(e.target.value)}
-        />
         <button type="submit">{nl.app.search}</button>
         <select aria-label={t.category} value={filters.categoryId} onChange={(e) => update({ categorie: e.target.value })}>
           <option value="">{t.allCategories}</option>
@@ -118,34 +111,53 @@ export function NotesPage() {
             </option>
           ))}
         </select>
-        <label>
-          {t.from}
-          <input type="date" value={filters.fromDate} onChange={(e) => update({ van: e.target.value })} />
-        </label>
-        <label>
-          {t.to}
-          <input type="date" value={filters.toDate} onChange={(e) => update({ tot: e.target.value })} />
-        </label>
-        <label className="checkbox">
-          <input
-            type="checkbox"
-            checked={filters.general}
-            onChange={(e) => update({ algemeen: e.target.checked ? '1' : '', standplaats: '' })}
-          />
-          {t.onlyGeneral}
-        </label>
-        <label className="checkbox">
-          <input
-            type="checkbox"
-            checked={filters.includeVoided}
-            onChange={(e) => update({ vervallen: e.target.checked ? '1' : '' })}
-          />
-          {t.showVoided}
-        </label>
+        <button type="button" aria-expanded={showMore} aria-controls="more-filters" onClick={() => setShowMore(!showMore)}>
+          {t.moreFilters(activeMore)}
+        </button>
+        {showMore && (
+          <div id="more-filters" className="filters more-filters">
+            <label>
+              {t.lot}
+              <input
+                type="number"
+                min={1}
+                className="lot-filter"
+                placeholder={t.lotNumberPlaceholder}
+                value={lotInput}
+                disabled={filters.general}
+                onChange={(e) => setLotInput(e.target.value)}
+              />
+            </label>
+            <label>
+              {t.from}
+              <input type="date" value={filters.fromDate} onChange={(e) => update({ van: e.target.value })} />
+            </label>
+            <label>
+              {t.to}
+              <input type="date" value={filters.toDate} onChange={(e) => update({ tot: e.target.value })} />
+            </label>
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={filters.general}
+                onChange={(e) => update({ algemeen: e.target.checked ? '1' : '', standplaats: '' })}
+              />
+              {t.onlyGeneral}
+            </label>
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={filters.includeVoided}
+                onChange={(e) => update({ vervallen: e.target.checked ? '1' : '' })}
+              />
+              {t.showVoided}
+            </label>
+          </div>
+        )}
       </form>
 
       <ErrorMessage error={error} />
-      {!data && !error && <p>{nl.app.loading}</p>}
+      {!data && !error && <Loading />}
       {data && (
         <>
           <NoteList items={data.items} />

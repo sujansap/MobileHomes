@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { api } from '../api'
 import { useAuth } from '../authContext'
 import { ErrorMessage } from '../components/common'
+import { Welcome } from '../components/Welcome'
 import { demoEmail, isDemo } from '../demo'
 import { nl } from '../texts/nl'
 
@@ -29,8 +30,7 @@ export function LoginPage() {
   }
 
   return (
-    <main className="narrow">
-      <h1>{nl.app.name}</h1>
+    <Welcome>
       <form className="panel fields" onSubmit={submit}>
         <h2>{t.login}</h2>
         {isDemo && <p className="muted">{nl.demo.loginHelp}</p>}
@@ -66,6 +66,6 @@ export function LoginPage() {
           </button>
         </div>
       </form>
-    </main>
+    </Welcome>
   )
 }

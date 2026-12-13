@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, type NoteDetail, type NoteStatus } from '../api'
-import { ErrorMessage } from '../components/common'
+import { Empty, ErrorMessage, Loading } from '../components/common'
 import { NoteForm } from '../components/NoteForm'
 import { StatusBadge } from '../components/NoteList'
 import { toLocalInput } from '../dates'
@@ -16,7 +16,7 @@ export function NotePage() {
   const [mode, setMode] = useState<'view' | 'edit' | 'void'>('view')
 
   if (error) return <ErrorMessage error={error} />
-  if (!note) return <p>{nl.app.loading}</p>
+  if (!note) return <Loading />
 
   const saved = (updated: NoteDetail) => {
     setData(updated)
@@ -76,7 +76,7 @@ export function NotePage() {
                 {note.resident.firstName} {note.resident.lastName}
               </Link>
             )}
-            <span className="badge badge-info">{note.category.name}</span>
+            <span>{note.category.name}</span>
             <StatusBadge status={note.status} />
           </div>
           <p className="remarks">{note.text}</p>
@@ -90,7 +90,7 @@ export function NotePage() {
       {mode === 'void' && <VoidForm onCancel={() => setMode('view')} onVoid={async (r) => saved(await api.notes.void(note.id, r))} />}
 
       <h2>{t.followUps}</h2>
-      {note.followUps.length === 0 && <p className="muted">{t.noFollowUps}</p>}
+      {note.followUps.length === 0 && <Empty>{t.noFollowUps}</Empty>}
       <ul className="notes">
         {note.followUps.map((f) => (
           <li key={f.id}>

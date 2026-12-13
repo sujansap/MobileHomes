@@ -1,12 +1,15 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { api, type GroundTenure, type LotStatus } from '../api'
+import { api, type GroundTenure, type LotListItem, type LotStatus } from '../api'
 import { useCanEdit } from '../authContext'
-import { ErrorMessage, Pager } from '../components/common'
+import { Empty, ErrorMessage, Loading, Pager } from '../components/common'
+import { LotTiles } from '../components/LotTiles'
+import { Icon } from '../components/Icon'
 import { useLoad } from '../hooks'
 import { nl } from '../texts/nl'
 
 const t = nl.lot
+const VIEW_KEY = 'mobilehomes.lots.view'
 
 export function LotsPage() {
   const [params, setParams] = useSearchParams()
@@ -16,12 +19,24 @@ export function LotsPage() {
   const page = Number(params.get('pagina') ?? '1')
   const [searchInput, setSearchInput] = useState(search)
   const [panel, setPanel] = useState<'none' | 'one' | 'range'>('none')
+  const [view, setView] = useState<'tiles' | 'list'>(localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'tiles')
   const canEdit = useCanEdit()
 
   const { data, error, reload } = useLoad(
     () => api.lots.list({ search, status, tenure, page }),
     [search, status, tenure, page],
   )
+
+  // Totals for the whole park, whatever the filters are.
+  const { data: totals, reload: reloadTotals } = useLoad(
+    () => Promise.all([api.lots.list({}), api.lots.list({ status: 'Empty' })]),
+    [],
+  )
+
+  const chooseView = (next: 'tiles' | 'list') => {
+    localStorage.setItem(VIEW_KEY, next)
+    setView(next)
+  }
 
   const update = (changes: Record<string, string>) => {
     const next = new URLSearchParams(params)
@@ -36,7 +51,10 @@ export function LotsPage() {
   return (
     <section>
       <header className="page-header">
-        <h1>{t.lots}</h1>
+        <div>
+          <h1>{t.lots}</h1>
+          <p>{totals ? t.summary(totals[0].totalCount, totals[1].totalCount) : '\u00a0'}</p>
+        </div>
         {canEdit && (
           <div className="actions">
             <button type="button" onClick={() => setPanel(panel === 'one' ? 'none' : 'one')}>
@@ -55,6 +73,7 @@ export function LotsPage() {
           onDone={() => {
             setPanel('none')
             reload()
+            reloadTotals()
           }}
         />
       )}
@@ -89,42 +108,59 @@ export function LotsPage() {
           <option value="Rented">{nl.tenure.Rented}</option>
           <option value="Unknown">{nl.tenure.Unknown}</option>
         </select>
+        <div className="segmented" role="group" aria-label={t.view}>
+          <button type="button" aria-pressed={view === 'tiles'} onClick={() => chooseView('tiles')}>
+            <Icon name="tiles" />
+            {t.tiles}
+          </button>
+          <button type="button" aria-pressed={view === 'list'} onClick={() => chooseView('list')}>
+            <Icon name="list" />
+            {t.list}
+          </button>
+        </div>
       </form>
 
       <ErrorMessage error={error} />
-      {!data && !error && <p>{nl.app.loading}</p>}
+      {!data && !error && <Loading />}
       {data && (
         <>
-          <table className="list">
-            <thead>
-              <tr>
-                <th>{t.number}</th>
-                <th>{t.status}</th>
-                <th>{nl.tenure.label}</th>
-                <th>{t.residents}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((lot) => (
-                <tr key={lot.number}>
-                  <td data-label={t.number}>
-                    <Link to={`/standplaatsen/${lot.number}`}>{lot.number}</Link>
-                  </td>
-                  <td data-label={t.status}>
-                    <span className={`badge ${lot.status === 'Empty' ? 'badge-empty' : ''}`}>
-                      {lot.status === 'Empty' ? t.empty : t.occupied}
-                    </span>
-                  </td>
-                  <td data-label={nl.tenure.label}>{lot.groundTenure ? nl.tenure[lot.groundTenure] : nl.app.none}</td>
-                  <td data-label={t.residents}>{lot.residentNames.join(', ') || nl.app.none}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {data.items.length === 0 && <Empty>{t.noResults}</Empty>}
+          {data.items.length > 0 && (view === 'tiles' ? <LotTiles lots={data.items} /> : <LotTable lots={data.items} />)}
           <Pager result={data} onPage={(p) => update({ pagina: String(p) })} />
         </>
       )}
     </section>
+  )
+}
+
+function LotTable({ lots }: { lots: LotListItem[] }) {
+  return (
+    <table className="list">
+      <thead>
+        <tr>
+          <th>{t.number}</th>
+          <th>{t.status}</th>
+          <th>{nl.tenure.label}</th>
+          <th>{t.residents}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {lots.map((lot) => (
+          <tr key={lot.number}>
+            <td data-label={t.number}>
+              <Link to={`/standplaatsen/${lot.number}`}>{lot.number}</Link>
+            </td>
+            <td data-label={t.status}>
+              <span className={`badge ${lot.status === 'Empty' ? 'badge-empty' : ''}`}>
+                {lot.status === 'Empty' ? t.empty : t.occupied}
+              </span>
+            </td>
+            <td data-label={nl.tenure.label}>{lot.groundTenure ? nl.tenure[lot.groundTenure] : nl.app.none}</td>
+            <td data-label={t.residents}>{lot.residentNames.join(', ') || nl.app.none}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
 

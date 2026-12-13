@@ -2,23 +2,29 @@ import { Link } from 'react-router'
 import { api, type NoteListItem, type NoteStatus } from '../api'
 import { useLoad } from '../hooks'
 import { formatDateTime, nl } from '../texts/nl'
-import { ErrorMessage } from './common'
+import { Empty, ErrorMessage } from './common'
 
 const t = nl.notes
 
 export function StatusBadge({ status }: { status: NoteStatus | null }) {
-  if (!status) return <span className="badge badge-info">{nl.noteStatus.none}</span>
-  const css = status === 'Resolved' ? 'badge-done' : status === 'Open' ? 'badge-empty' : ''
+  if (!status) return <span className="muted small">{nl.noteStatus.none}</span>
+  const css = status === 'Resolved' ? 'badge-info' : status === 'Open' ? 'badge-empty' : ''
   return <span className={`badge ${css}`}>{nl.noteStatus[status]}</span>
 }
 
 /** Compact list of notes; used on the logbook page and in the notes sections. */
 export function NoteList({ items, showLot = true }: { items: NoteListItem[]; showLot?: boolean }) {
-  if (items.length === 0) return <p className="muted">{t.none}</p>
+  if (items.length === 0) return <Empty>{t.none}</Empty>
   return (
     <ul className="notes">
       {items.map((n) => (
         <li key={n.id} className={n.isVoid ? 'void' : ''}>
+          <div className="note-head">
+            <Link to={`/logboek/${n.id}`} className="note-text">
+              {n.textPreview}
+            </Link>
+            {n.isVoid ? <span className="badge badge-info">{t.voidBadge}</span> : <StatusBadge status={n.status} />}
+          </div>
           <div className="note-meta">
             <span>{formatDateTime(n.occurredAt)}</span>
             {showLot && <span>{n.lotNumber ? `${nl.lot.lot} ${n.lotNumber}` : t.general}</span>}
@@ -27,17 +33,12 @@ export function NoteList({ items, showLot = true }: { items: NoteListItem[]; sho
                 {n.resident.firstName} {n.resident.lastName}
               </span>
             )}
-            <span className="badge badge-info">{n.categoryName}</span>
-            <StatusBadge status={n.status} />
-            {n.isVoid && <span className="badge badge-empty">{t.voidBadge}</span>}
-          </div>
-          <Link to={`/logboek/${n.id}`} className="note-text">
-            {n.textPreview}
-          </Link>
-          <div className="muted small">
-            {t.author} {n.authorName}
-            {n.followUpCount > 0 && ` · ${t.followUpCount(n.followUpCount)}`}
-            {n.isEdited && ` · ${t.editedBadge}`}
+            <span>{n.categoryName}</span>
+            <span>
+              {t.author} {n.authorName}
+            </span>
+            {n.followUpCount > 0 && <span>{t.followUpCount(n.followUpCount)}</span>}
+            {n.isEdited && <span>{t.editedBadge}</span>}
           </div>
         </li>
       ))}

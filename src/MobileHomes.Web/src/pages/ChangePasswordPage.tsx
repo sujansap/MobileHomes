@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { api } from '../api'
 import { useAuth } from '../authContext'
 import { ErrorMessage } from '../components/common'
+import { Welcome } from '../components/Welcome'
 import { nl } from '../texts/nl'
 
 const t = nl.auth
@@ -86,10 +87,7 @@ export function ChangePasswordPage({ forced = false }: { forced?: boolean }) {
   )
 
   return forced ? (
-    <main className="narrow">
-      <h1>{nl.app.name}</h1>
-      {form}
-    </main>
+    <Welcome>{form}</Welcome>
   ) : (
     <section className="narrow-section">{form}</section>
   )

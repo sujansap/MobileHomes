@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api, today, type GroundTenure, type LotDetail, type Occupancy, type ResidentInput } from '../api'
 import { useCanEdit } from '../authContext'
-import { ErrorMessage } from '../components/common'
+import { Empty, ErrorMessage, Loading } from '../components/common'
 import { DocumentsSection } from '../components/DocumentsSection'
 import { NotesSection } from '../components/NoteList'
 import { useLoad } from '../hooks'
@@ -50,7 +50,7 @@ export function LotPage() {
   }
 
   if (error) return <ErrorMessage error={error} />
-  if (!lot) return <p>{nl.app.loading}</p>
+  if (!lot) return <Loading />
 
   const current = lot.currentOccupancy
 
@@ -60,13 +60,15 @@ export function LotPage() {
         {t.backToList}
       </Link>
       <header className="page-header">
-        <h1>
-          {t.lot} {lot.number}{' '}
+        <div className="lot-title">
+          <h1>
+            {t.lot} <span className={`plate ${current ? '' : 'plate-empty'}`}>{lot.number}</span>
+          </h1>
           <span className={`badge ${current ? '' : 'badge-empty'}`}>{current ? t.occupied : t.empty}</span>
-        </h1>
+        </div>
         {canEdit && (
           <div className="actions">
-            <button type="button" onClick={() => toggle('new')}>
+            <button type="button" className={current ? '' : 'primary'} onClick={() => toggle('new')}>
               {o.newOccupants}
             </button>
             {current && (
@@ -123,33 +125,41 @@ export function LotPage() {
         />
       )}
 
-      <h2>{t.current}</h2>
-      {current ? (
-        <OccupancyCard
-          occupancy={current}
-          onRemove={
-            canEdit && current.residents.length > 1
-              ? (id, name) => confirm(o.confirmRemove(name)) && run(() => api.lots.removeResident(number, id))
-              : undefined
-          }
-        />
-      ) : (
-        <p className="muted">{t.noCurrent}</p>
-      )}
+      <div className="split">
+        <div>
+          <h2>{t.current}</h2>
+          {current ? (
+            <CurrentOccupancy
+              occupancy={current}
+              onRemove={
+                canEdit && current.residents.length > 1
+                  ? (id, name) => confirm(o.confirmRemove(name)) && run(() => api.lots.removeResident(number, id))
+                  : undefined
+              }
+            />
+          ) : (
+            <Empty>{t.noCurrent}</Empty>
+          )}
 
-      <h2>{t.history}</h2>
-      {lot.history.length === 0 && <p className="muted">{t.noHistory}</p>}
-      {lot.history.map((h) => (
-        <OccupancyCard key={h.id} occupancy={h} />
-      ))}
+          <DocumentsSection
+            key={`${lot.number}-${current?.id ?? ''}`}
+            lot={lot.number}
+            current={current}
+            history={lot.history}
+          />
+          <NotesSection lot={lot.number} />
+        </div>
 
-      <DocumentsSection key={`${lot.number}-${current?.id ?? ""}`} lot={lot.number} current={current} history={lot.history} />
-      <NotesSection lot={lot.number} />
+        <aside>
+          <h2>{t.history}</h2>
+          {lot.history.length === 0 ? <Empty>{t.noHistory}</Empty> : <History occupancies={lot.history} />}
+        </aside>
+      </div>
     </section>
   )
 }
 
-function OccupancyCard({
+function CurrentOccupancy({
   occupancy,
   onRemove,
 }: {
@@ -159,13 +169,10 @@ function OccupancyCard({
   return (
     <div className="card">
       <p className="muted">
-        {occupancy.endDate
-          ? `${t.period}: ${formatDate(occupancy.startDate)} – ${formatDate(occupancy.endDate)}`
-          : `${t.since} ${formatDate(occupancy.startDate)}`}
-        {' · '}
-        {nl.tenure[occupancy.groundTenure]}
+        {t.since} {formatDate(occupancy.startDate)} ·{' '}
+        {occupancy.groundTenure === 'Unknown' ? t.tenureUnknown : nl.tenure[occupancy.groundTenure]}
       </p>
-      <ul className="residents">
+      <ul className="residents occupants">
         {occupancy.residents.map((r) => (
           <li key={r.id}>
             <Link to={`/bewoners/${r.id}`}>
@@ -180,6 +187,31 @@ function OccupancyCard({
         ))}
       </ul>
     </div>
+  )
+}
+
+/** Earlier occupancies, newest first, as a timeline. */
+function History({ occupancies }: { occupancies: Occupancy[] }) {
+  return (
+    <ol className="timeline">
+      {occupancies.map((h) => (
+        <li key={h.id}>
+          <div className="muted small">
+            {formatDate(h.startDate)} – {formatDate(h.endDate)}
+          </div>
+          {h.residents.map((r) => (
+            <div key={r.id}>
+              <Link to={`/bewoners/${r.id}`}>
+                {r.firstName} {r.lastName}
+              </Link>
+            </div>
+          ))}
+          <div className="muted small">
+            {h.groundTenure === 'Unknown' ? t.tenureUnknown : nl.tenure[h.groundTenure]}
+          </div>
+        </li>
+      ))}
+    </ol>
   )
 }
 

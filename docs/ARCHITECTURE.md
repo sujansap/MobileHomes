@@ -288,6 +288,16 @@ Object storage (S3-compatible) can replace it later by implementing `IFileStorag
   table and fails when an endpoint lacks the expected policy.
 - The SPA hides actions a role cannot use (`useCanEdit()`); the API enforces it.
 
+## UI design
+One stylesheet, `src/index.css`, with the colours, text sizes and spacing as CSS variables
+at the top. Use those variables and the existing classes instead of new values.
+- **Yellow means "needs attention"** (empty lot, open note, blocked account) and nothing
+  else; finished or inactive things are grey. Colour always comes with a word.
+- Buttons: at most one `primary` per screen or form, normal, quiet (`link`) and `danger`.
+- The font (Figtree, OFL) is served from `src/fonts`, so the browser asks nothing of
+  Google. Icons are inline SVG in `components/Icon.tsx`; no icon or CSS package.
+- Below 800 px the side menu becomes a bar at the top; below 640 px tables become blocks.
+
 ## Main flows
 **Change of owner on a lot**
 1. Staff opens the lot and chooses "Nieuwe bewoner(s)": start date, ground, and
