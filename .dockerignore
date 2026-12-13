@@ -1,0 +1,12 @@
+# Only the API is built in Docker; keep local data and secrets out of the build.
+**/bin
+**/obj
+**/node_modules
+**/App_Data
+**/.DS_Store
+**/.env*
+.git
+.claude
+docs
+tests
+src/MobileHomes.Web

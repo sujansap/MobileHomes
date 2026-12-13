@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes } from 'react-router'
 import { useAuth, useCanEdit } from './authContext'
 import { AuthProvider } from './components/AuthProvider'
+import { DemoGate } from './components/DemoGate'
+import { isDemo } from './demo'
 import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { DocumentTypesPage } from './pages/DocumentTypesPage'
 import { ImportPage } from './pages/ImportPage'
@@ -99,11 +101,12 @@ function Gate() {
 }
 
 export default function App() {
-  return (
+  const app = (
     <BrowserRouter>
       <AuthProvider>
         <Gate />
       </AuthProvider>
     </BrowserRouter>
   )
+  return isDemo ? <DemoGate>{app}</DemoGate> : app
 }

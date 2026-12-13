@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using MobileHomes.Api.Demo;
 using MobileHomes.Application.Users;
 using MobileHomes.Infrastructure.Identity;
 
@@ -35,13 +36,13 @@ public static class AuthEndpoints
             var user = await signIn.UserManager.GetUserAsync(http.User);
             await signIn.RefreshSignInAsync(user!);
             return await users.GetCurrentAsync(ct);
-        }).RequireAuthorization(Policies.LoggedIn);
+        }).RequireAuthorization(Policies.LoggedIn).WithMetadata(new DisabledInDemo());
 
         return app;
     }
 
     private static async Task<IResult> LoginAsync(
-        LoginInput input, SignInManager<AppUser> signIn, TimeProvider clock, CancellationToken ct)
+        LoginInput input, SignInManager<AppUser> signIn, TimeProvider clock, DemoSettings demo, CancellationToken ct)
     {
         var user = await signIn.UserManager.FindByEmailAsync(input.Email?.Trim() ?? "");
         if (user is null || !user.IsActive || string.IsNullOrEmpty(input.Password))
@@ -49,7 +50,7 @@ public static class AuthEndpoints
             return Failed("auth.invalid_credentials", "Wrong email or password.");
         }
 
-        var result = await signIn.PasswordSignInAsync(user, input.Password, input.RememberMe, lockoutOnFailure: true);
+        var result = await signIn.PasswordSignInAsync(user, input.Password, input.RememberMe, lockoutOnFailure: !demo.Enabled);
         if (result.IsLockedOut)
         {
             return Failed("auth.locked_out", "Too many attempts; the account is locked for a while.");
