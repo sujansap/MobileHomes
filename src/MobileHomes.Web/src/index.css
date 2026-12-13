@@ -619,9 +619,17 @@ fieldset > * + label {
   font-size: var(--text-s);
 }
 
+/* Appears after 0.3 s, so it does not flash when the data comes quickly. */
 .loading {
   padding: var(--s5) 0;
   color: var(--muted);
+  animation: appear 0s 0.3s backwards;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
 }
 
 .empty {
