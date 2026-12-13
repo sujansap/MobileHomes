@@ -26,7 +26,7 @@ flowchart TD
 | Project | Contains | Depends on |
 |---|---|---|
 | `MobileHomes.Domain` | Entities, value objects, enums, domain rules. No packages. | nothing |
-| `MobileHomes.Application` | Use-case services (`LotService`, `ResidentService`, `UserService`, `NoteService`, `NoteCategoryService`, `DocumentService`, `DocumentTypeService`), DTOs, validation, CSV import parsing, interfaces: repositories, `IQueryRunner`, `IUnitOfWork`, `IFileStorage`, `ICurrentUser`, `IClock` | Domain |
+| `MobileHomes.Application` | Use-case services (`LotService`, `ResidentService`, `UserService`, `NoteService`, `NoteCategoryService`, `DocumentService`, `DocumentTypeService`, `ResidentImportService`), DTOs, validation, CSV import parsing, interfaces: repositories, `IQueryRunner`, `IUnitOfWork`, `IFileStorage`, `ICurrentUser`, `IClock` | Domain |
 | `MobileHomes.Infrastructure` | `AppDbContext` (EF Core + Identity), `AppUser` and `IdentityService` (`Identity/`), entity configurations, migrations (`Persistence/Migrations`), repository implementations, `LocalFileStorage` (`Files/`) | Application |
 | `MobileHomes.Api` | Minimal API endpoint groups under `/api` (`Endpoints/`), auth endpoints, cookie and policy setup and the `create-owner` command (`Auth/`), exception → ProblemDetails mapping, DI wiring (`AppSetup`), serves the SPA | Application, Infrastructure |
 | `MobileHomes.Web` | React pages (`pages/`), components, typed API client (`api.ts`), Dutch UI texts (`texts/nl.ts`) | the API over HTTP |
@@ -161,6 +161,7 @@ classDiagram
         <<enumeration>>
         Owned
         Rented
+        Unknown
     }
     class BillingPreference {
         <<enumeration>>
@@ -215,6 +216,9 @@ Notes on the model:
   deleted by Owner/Staff, record and file together.
 - A confidential `DocumentType` hides its documents from the Helper: lists leave them
   out and direct access answers 404.
+- `GroundTenure.Unknown` is only set by the spreadsheet import, which has no such
+  column. By hand it cannot be chosen (`occupancy.tenure_required`); the lots list
+  filters on it so the office can fill it in.
 - Only a resident's first and last name are required; everything else may be empty,
   because imported spreadsheet rows can be incomplete.
 
@@ -320,9 +324,14 @@ Object storage (S3-compatible) can replace it later by implementing `IFileStorag
 4. A lot with notes cannot be deleted (`lot.has_notes`).
 
 **Import the spreadsheet (one-off)**
-1. Owner/Staff uploads the spreadsheet saved as CSV.
-2. `ImportService` parses it (no package; plain CSV parser in Application), shows a
-   preview with errors per row, then creates lots, residents and current occupancies.
+1. Owner/Staff upload the spreadsheet saved as CSV, with one start date, to
+   `POST /api/import/residents/preview`. `CsvReader` parses it (no package),
+   `ResidentSheet` checks every cell, and `ResidentImportService` reports what would be
+   added, errors per row and skipped lots. Nothing is saved.
+2. `POST /api/import/residents` gets the same file again (it is never stored), runs the
+   same checks and saves lots, residents and occupancies in one transaction.
+3. Occupied lots are never changed, so a file can be imported again after fixing it. A
+   lot with a faulty row is skipped as a whole.
 
 ## Decisions
 - **Architecture: Clean Architecture** (kept from the scaffold). Compared with

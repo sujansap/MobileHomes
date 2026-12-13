@@ -25,6 +25,9 @@ export function ResidentsPage() {
             <Link to="/bewoners/nieuw" className="button">
               {t.new}
             </Link>
+            <Link to="/bewoners/importeren" className="button">
+              {nl.import.open}
+            </Link>
           </div>
         )}
       </header>

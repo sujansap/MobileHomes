@@ -1,5 +1,3 @@
-using System.Globalization;
-using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Net.Http.Headers;
 using MobileHomes.Application.Common;
 using MobileHomes.Application.Documents;
@@ -9,9 +7,6 @@ namespace MobileHomes.Api.Endpoints;
 
 public static class DocumentEndpoints
 {
-    /// <summary>Room for the multipart boundaries and the other form fields next to the file.</summary>
-    private const long FormOverheadBytes = 1024 * 1024;
-
     public static IEndpointRouteBuilder MapDocumentEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/api/lots/{number:int}/documents", (int number, DocumentService service, CancellationToken ct) =>
@@ -19,18 +14,10 @@ public static class DocumentEndpoints
             .WithTags("Documents")
             .RequireAuthorization(Policies.CanRead);
 
-        // The form is read by hand (not bound as IFormFile), so the size limit can follow
-        // configuration. CSRF: the auth cookie is SameSite=Strict, as for the JSON endpoints.
         app.MapPost("/api/lots/{number:int}/documents", async (
             int number, HttpRequest request, DocumentService service, DocumentSettings settings, CancellationToken ct) =>
         {
-            var form = await ReadFormAsync(request, settings, ct);
-            var file = form.Files.GetFile("file");
-            if (file is null)
-            {
-                throw new ValidationException("document.file_required", "Choose a file.");
-            }
-
+            var (form, file) = await UploadForm.ReadAsync(request, settings.MaxFileSizeBytes, "document", ct);
             await using var content = file.OpenReadStream();
             var document = await service.UploadAsync(
                 number,
@@ -40,7 +27,7 @@ public static class DocumentEndpoints
                     content,
                     ParseGuid(form["typeId"]),
                     form["newTypeName"].ToString(),
-                    ParseDate(form["documentDate"]),
+                    UploadForm.ParseDate(form["documentDate"]),
                     form["description"].ToString(),
                     ParseGuid(form["residentId"])),
                 ct);
@@ -95,37 +82,8 @@ public static class DocumentEndpoints
         return app;
     }
 
-    private static async Task<IFormCollection> ReadFormAsync(HttpRequest request, DocumentSettings settings, CancellationToken ct)
-    {
-        if (!request.HasFormContentType)
-        {
-            throw new ValidationException("document.file_required", "Send the file as multipart/form-data.");
-        }
-
-        var limit = settings.MaxFileSizeBytes + FormOverheadBytes;
-        if (request.HttpContext.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } bodySize)
-        {
-            bodySize.MaxRequestBodySize = limit;
-        }
-
-        try
-        {
-            return await request.ReadFormAsync(new FormOptions { MultipartBodyLengthLimit = limit }, ct);
-        }
-        catch (Exception ex) when (ex is InvalidDataException
-            || ex is BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge })
-        {
-            throw new ValidationException("document.file_too_large", "The file is too large.");
-        }
-    }
-
     private static Guid? ParseGuid(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null
         : Guid.TryParse(value, out var id) ? id
         : throw new ValidationException("request.invalid", $"'{value}' is not a valid id.");
-
-    private static DateOnly? ParseDate(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null
-        : DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date
-        : throw new ValidationException("request.invalid", $"'{value}' is not a valid date (yyyy-MM-dd).");
 }

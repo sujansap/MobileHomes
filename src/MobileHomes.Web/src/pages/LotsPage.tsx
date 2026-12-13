@@ -87,6 +87,7 @@ export function LotsPage() {
           </option>
           <option value="Owned">{nl.tenure.Owned}</option>
           <option value="Rented">{nl.tenure.Rented}</option>
+          <option value="Unknown">{nl.tenure.Unknown}</option>
         </select>
       </form>
 

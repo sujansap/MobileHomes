@@ -141,7 +141,7 @@ docs/
 
 ## Status
 
-Built: lots, residents and occupancy history; login and roles; the logbook; documents.
-Still to do for the first version: a one-off import of the existing spreadsheet, and
-hosting (HTTPS, backups). Until hosting is done, the API does not serve the built
+Built: lots, residents and occupancy history; login and roles; the logbook; documents; the
+spreadsheet import.
+Still to do for the first version: hosting (HTTPS, backups). Until hosting is done, the API does not serve the built
 frontend, so run both as described above.

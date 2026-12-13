@@ -407,7 +407,12 @@ function TenureSelect({ value, onChange }: { value: GroundTenure; onChange: (t: 
   return (
     <label>
       {nl.tenure.label}
-      <select value={value} onChange={(e) => onChange(e.target.value as GroundTenure)}>
+      <select
+        required
+        value={value === 'Unknown' ? '' : value}
+        onChange={(e) => onChange(e.target.value as GroundTenure)}
+      >
+        {value === 'Unknown' && <option value="">{nl.tenure.choose}</option>}
         <option value="Rented">{nl.tenure.Rented}</option>
         <option value="Owned">{nl.tenure.Owned}</option>
       </select>

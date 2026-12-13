@@ -61,7 +61,10 @@ electricity usage and so on.
    Users create categories as they go. A note without a lot is about the park in
    general. Filter by lot, category, status, date and text. Follow-ups (text and/or
    status change) by every role. Notes can be edited or voided, never deleted.
-7. **Import**: one-off import of the existing spreadsheet (saved as CSV).
+7. **Import**: one-off import of the existing spreadsheet (saved as CSV), with a
+   preview. Its `ID` column is the lot number; rows with the same `ID` are partners.
+   It has no start date or ground tenure: one start date is chosen for the whole
+   import, and the ground becomes "unknown" until the office fills it in.
 8. **UI in Dutch**, works in a desktop browser and is usable on a phone.
 9. **Reachable from anywhere** (hosted, HTTPS).
 
@@ -80,5 +83,4 @@ electricity usage and so on.
 ## Open questions
 - Privacy (GDPR): how long are documents of former residents kept after they leave?
   (Who sees ID copies is settled: confidential types are Owner/Staff only.)
-- Spreadsheet import: exact columns and how two partners on one lot are written in it.
 - Where the park's own contact details, name and logo should come from (settings).

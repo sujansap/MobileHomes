@@ -122,6 +122,15 @@ public class EndpointAuthorizationTests
     }
 
     [Fact]
+    public void Import_endpoints_use_CanEdit()
+    {
+        var import = Endpoints.Where(e => e.RoutePattern.RawText!.StartsWith("/api/import", StringComparison.Ordinal)).ToList();
+
+        Assert.Equal(2, import.Count);
+        Assert.All(import, e => Assert.Equal(Policies.CanEdit, Assert.Single(PoliciesOf(e))));
+    }
+
+    [Fact]
     public void All_document_endpoints_are_covered()
     {
         var count = Endpoints.Count(e =>
