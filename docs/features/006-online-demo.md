@@ -1,6 +1,7 @@
 # 006 – Online demo
 
-Status: implemented (2026-12-13), not deployed yet
+Status: implemented (2026-12-13), online at
+https://mobilehomes-demo.onrender.com (Render and Neon, 2026-12-13)
 
 ## Goal
 A free, always reachable demo. Someone gets a link by email, opens it whenever they
@@ -93,8 +94,11 @@ After that, Render updates the demo whenever something is merged into `main`.
 - The demo asks search engines not to list it.
 - Checked with the production build, a temporary PostgreSQL server and headless Chrome:
   waiting and continuing, both accounts, confidential documents hidden from the Helper,
-  visitor data gone after a restart, a normal database refused. Not checked yet: the
-  Docker image, Render and Neon themselves.
+  visitor data gone after a restart, a normal database refused.
+- Checked on the live site (2026-12-13): the Docker image builds, the API starts on the
+  Neon database, the website reaches the API, direct links open, and data without login
+  is refused (401). Not recorded yet: both logins, an upload, and waking up after 15
+  idle minutes on the live site.
 
 ## Limits to know about
 - Free plans can change or stop, and have monthly limits. If a limit is reached, the
