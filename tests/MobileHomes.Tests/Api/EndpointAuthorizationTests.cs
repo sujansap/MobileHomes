@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using MobileHomes.Api;
+using MobileHomes.Api.Demo;
 using MobileHomes.Application.Users;
 
 namespace MobileHomes.Tests.Api;
@@ -47,11 +48,24 @@ public class EndpointAuthorizationTests
     }
 
     [Fact]
-    public void Only_login_is_anonymous()
+    public void Only_health_and_login_are_anonymous()
     {
-        var anonymous = Endpoints.Where(IsAnonymous).Select(Name);
+        var anonymous = Endpoints.Where(IsAnonymous).Select(Name).Order();
 
-        Assert.Equal(["POST /api/auth/login"], anonymous);
+        Assert.Equal(["GET /api/health", "POST /api/auth/login"], anonymous);
+    }
+
+    [Fact]
+    public void Account_changes_are_disabled_in_the_demo()
+    {
+        var expected = Endpoints.Where(e =>
+            (e.RoutePattern.RawText!.StartsWith("/api/users", StringComparison.Ordinal) && Method(e) != "GET")
+            || e.RoutePattern.RawText == "/api/auth/change-password").Select(Name).Order();
+
+        var disabled = Endpoints.Where(e => e.Metadata.GetMetadata<DisabledInDemo>() is not null).Select(Name).Order().ToList();
+
+        Assert.Equal(6, disabled.Count);
+        Assert.Equal(expected, disabled);
     }
 
     [Fact]

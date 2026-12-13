@@ -281,7 +281,7 @@ Object storage (S3-compatible) can replace it later by implementing `IFileStorag
 | `CanEdit` | Owner, Staff | Everything else that changes data, user management |
 
 - The fallback policy requires a logged-in user, so an endpoint without a policy is
-  never public. Only `POST /api/auth/login` is anonymous.
+  never public. Only `POST /api/auth/login` and `GET /api/health` are anonymous.
 - `CanRead`, `CanEdit` and the fallback also require that the password is not
   temporary.
 - `tests/MobileHomes.Tests/Api/EndpointAuthorizationTests` builds the real endpoint
@@ -332,6 +332,15 @@ Object storage (S3-compatible) can replace it later by implementing `IFileStorag
    same checks and saves lots, residents and occupancies in one transaction.
 3. Occupied lots are never changed, so a file can be imported again after fixing it. A
    lot with a faulty row is skipped as a whole.
+
+**Online demo** (`Demo:Enabled`, off by default; see DEMO.md)
+1. Before accepting requests, `DemoReset` applies migrations and **deletes all data**,
+   and `DemoSeeder` adds made-up data. `DemoReset` refuses a database whose name does
+   not end in `_demo`, and demo mode always uses its own temporary documents folder.
+2. Endpoints marked `DisabledInDemo` (account changes) answer 403 `demo.disabled`. A
+   login limit for all visitors together replaces the account lockout.
+3. A website built with `VITE_DEMO=true` shows a waiting screen (`DemoGate`) until
+   `/api/health` answers, because the free server sleeps.
 
 ## Decisions
 - **Architecture: Clean Architecture** (kept from the scaffold). Compared with

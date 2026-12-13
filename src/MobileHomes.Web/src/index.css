@@ -608,3 +608,34 @@ ul.documents .panel {
 button.link.danger {
   color: var(--danger);
 }
+
+/* Online demo */
+.demo-bar {
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+  background: #fff4d6;
+  color: #5c4300;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.spinner {
+  width: 2rem;
+  height: 2rem;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 4s;
+  }
+}

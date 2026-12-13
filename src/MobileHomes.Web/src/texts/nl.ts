@@ -19,6 +19,14 @@ export const nl = {
     none: '—',
     notFound: 'Pagina niet gevonden.',
   },
+  demo: {
+    bar: 'Demo: voer geen echte gegevens in. Alles wordt regelmatig gewist.',
+    starting: 'De demo wordt gestart. Dit duurt ongeveer een minuut.',
+    startingHelp: 'Je hoeft niets te doen; de pagina gaat vanzelf verder.',
+    failed: 'De demo start op dit moment niet.',
+    retry: 'Opnieuw proberen',
+    loginHelp: 'Het wachtwoord staat in de e-mail met de link naar deze demo.',
+  },
   nav: {
     lots: 'Standplaatsen',
     residents: 'Bewoners',
@@ -288,6 +296,8 @@ export const nl = {
   errors: {
     generic: 'Er ging iets mis. Probeer het opnieuw.',
     network: 'Geen verbinding met de server.',
+    'demo.disabled': 'Dit is uitgeschakeld in de demo.',
+    'demo.too_many_logins': 'Er zijn te veel inlogpogingen gedaan. Probeer het over een minuut opnieuw.',
     'request.invalid': 'De invoer is niet geldig.',
     'conflict.unique': 'Dit bestaat al.',
     'lot.number_invalid': 'Het nummer moet groter dan 0 zijn.',

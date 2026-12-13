@@ -1,5 +1,7 @@
 // Typed client for the MobileHomes API. Types mirror the Application DTOs.
 
+import { reportDemoAsleep } from './demo'
+
 /** 'Unknown' only comes from the spreadsheet import; it cannot be chosen by hand. */
 export type GroundTenure = 'Owned' | 'Rented' | 'Unknown'
 export type LotStatus = 'Occupied' | 'Empty'
@@ -260,10 +262,12 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     })
   } catch {
+    reportDemoAsleep()
     throw new ApiError(0, 'network', 'Network error')
   }
 
   if (!response.ok) {
+    if (response.status >= 502) reportDemoAsleep() // from the host: the app itself is not running
     const problem = await response.json().catch(() => ({}))
     const sessionProblem =
       (response.status === 401 && !path.startsWith('/auth/')) || problem.code === 'auth.password_change_required'

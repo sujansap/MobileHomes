@@ -1,4 +1,5 @@
 using MobileHomes.Application.Common;
+using MobileHomes.Application.Demo;
 using MobileHomes.Application.Documents;
 using MobileHomes.Application.Import;
 using MobileHomes.Application.Lots;
@@ -161,6 +162,9 @@ internal sealed class TestHarness
 
     public DocumentService DocumentService =>
         new(Documents, DocumentTypes, Lots, Residents, _runner, UnitOfWork, Storage, CurrentUser, Identity, Clock, DocumentSettings);
+
+    public DemoSeeder DemoSeeder =>
+        new(Lots, Residents, Notes, Categories, Documents, DocumentTypes, Storage, Identity, UnitOfWork, Clock);
 
     public ResidentImportService ImportService => new(Lots, Residents, _runner, UnitOfWork);
 

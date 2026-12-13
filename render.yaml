@@ -1,0 +1,44 @@
+# The free online demo on Render. Not for real data: the API deletes everything at every
+# start. Setup and explanation: docs/DEMO.md
+services:
+  - type: web
+    name: mobilehomes-demo-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    healthCheckPath: /api/health
+    envVars:
+      - key: ASPNETCORE_HTTP_PORTS
+        value: "10000"
+      - key: Demo__Enabled
+        value: "true"
+      # Render asks for these two; they never go in the repo.
+      - key: Demo__Password
+        sync: false
+      - key: ConnectionStrings__Default
+        sync: false
+
+  - type: web
+    name: mobilehomes-demo
+    runtime: static
+    branch: main
+    buildCommand: cd src/MobileHomes.Web && npm ci --include=dev && npm run build
+    staticPublishPath: ./src/MobileHomes.Web/dist
+    envVars:
+      - key: VITE_DEMO
+        value: "true"
+      - key: NODE_VERSION
+        value: "24"
+    headers:
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex
+    routes:
+      # Must be the address of the API service above; Render adds letters if the name is taken.
+      - type: rewrite
+        source: /api/*
+        destination: https://mobilehomes-demo-api.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html

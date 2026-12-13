@@ -2,13 +2,14 @@ import { useState, type FormEvent } from 'react'
 import { api } from '../api'
 import { useAuth } from '../authContext'
 import { ErrorMessage } from '../components/common'
+import { demoEmail, isDemo } from '../demo'
 import { nl } from '../texts/nl'
 
 const t = nl.auth
 
 export function LoginPage() {
   const { setUser } = useAuth()
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(demoEmail)
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
   const [error, setError] = useState<unknown>()
@@ -32,6 +33,7 @@ export function LoginPage() {
       <h1>{nl.app.name}</h1>
       <form className="panel fields" onSubmit={submit}>
         <h2>{t.login}</h2>
+        {isDemo && <p className="muted">{nl.demo.loginHelp}</p>}
         <label>
           {t.email}
           <input

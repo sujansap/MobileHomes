@@ -124,6 +124,7 @@ tests/
 docs/
   SPEC.md                      what the app does and why
   ARCHITECTURE.md              domain model, layers, decisions
+  DEMO.md                      the free online demo: setup and use
   features/                    one plan per feature, written before building it
 ```
 
