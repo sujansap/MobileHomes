@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { api, type DocumentItem, type Occupancy, type ResidentSummary } from '../api'
 import { useCanEdit } from '../authContext'
+import { isDemo } from '../demo'
 import { codeOf, useLoad } from '../hooks'
 import { errorText, formatDate, formatDateTime, formatSize, nl } from '../texts/nl'
 import { Empty, ErrorMessage } from './common'
@@ -71,7 +72,8 @@ export function DocumentsSection({
           </span>
         )}
       </header>
-      {canEdit && uploadOpen && (
+      {canEdit && uploadOpen && isDemo && <Empty>{nl.demo.uploadDisabled}</Empty>}
+      {canEdit && uploadOpen && !isDemo && (
         <UploadForm
           lot={lot!}
           residents={residents}

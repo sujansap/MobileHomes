@@ -3,6 +3,9 @@
 Status: implemented (2026-12-13), online at
 https://mobilehomes-demo.onrender.com (Render and Neon, 2026-12-13)
 
+The demo password, the filled-in email and uploads described here were replaced in
+[008](008-demo-buttons.md).
+
 ## Goal
 A free, always reachable demo. Someone gets a link by email, opens it whenever they
 like and tries the app with made-up data. This is not the hosting for the real park;

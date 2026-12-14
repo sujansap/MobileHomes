@@ -13,9 +13,7 @@ services:
         value: "10000"
       - key: Demo__Enabled
         value: "true"
-      # Render asks for these two; they never go in the repo.
-      - key: Demo__Password
-        sync: false
+      # Render asks for this one; it never goes in the repo.
       - key: ConnectionStrings__Default
         sync: false
 

@@ -37,14 +37,13 @@ public class DemoTests
     }
 
     [Fact]
-    public void Demo_is_off_by_default_and_needs_a_password()
+    public void Demo_is_off_by_default_and_needs_no_password()
     {
         static DemoSettings From(params (string Key, string Value)[] values) => DemoSettings.From(
             new ConfigurationBuilder().AddInMemoryCollection(values.Select(v => KeyValuePair.Create(v.Key, (string?)v.Value))).Build());
 
         Assert.False(From().Enabled);
-        Assert.Throws<InvalidOperationException>(() => From(("Demo:Enabled", "true"), ("Demo:Password", "kort")));
-        Assert.True(From(("Demo:Enabled", "true"), ("Demo:Password", Password)).Enabled);
+        Assert.True(From(("Demo:Enabled", "true")).Enabled);
     }
 
     [Fact]

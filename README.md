@@ -1,18 +1,56 @@
 # MobileHomes
 
-Web app for the office of a mobile home park. It replaces the spreadsheet, the paper
-folders and the paper notes with one place for:
+A web app for the office of a mobile home park. It replaces one big spreadsheet, the paper
+folders and the paper notes with a single place to find who lives where, and since when.
 
-- **Lots** ("standplaatsen") and **residents**, including partners who own a home together
+**[Try the live demo](https://mobilehomes-demo.onrender.com)**: no account needed, choose one
+of the two buttons. It runs on a free server, so the first visit can take about a minute.
+The app is in Dutch, the language of the office. All data in the demo and in the pictures
+below is made up.
+
+![Overview of the lots as numbered tiles; empty lots have a dashed yellow outline](docs/images/lots.png)
+*All lots ("standplaatsen") at a glance. A dashed yellow outline means the lot is empty.*
+
+![Page of one lot with its current residents, documents and earlier occupants](docs/images/lot.png)
+*One lot: current residents, documents, and a timeline of earlier occupants.*
+
+![Logbook with notes and their status](docs/images/logbook.png)
+*The logbook: calls, visits and complaints, each with a status and follow-ups.*
+
+<p>
+  <img src="docs/images/phone-lots.png" width="260" alt="The lots on a phone">
+  <img src="docs/images/phone-logbook.png" width="260" alt="The logbook on a phone">
+</p>
+
+*The same pages on a phone.*
+
+## What it does
+
+- **Lots** and **residents**, including partners who own a home together
 - **Occupancy history**: who lived on a lot and when, kept when a home changes hands
 - **Documents**: scanned contracts, ID copies, letters and photos per lot
 - **Logbook**: notes about visits, calls and complaints, with follow-ups and a status
+- **Spreadsheet import**, with a preview before anything is saved
 
 Three roles: **Owner** and **Staff** can do everything; a **Helper** can write notes
-and read everything else, except confidential documents. The UI is in Dutch and
-works on desktop and phone.
+and read everything else, except confidential documents. One installation serves one park.
 
-One installation serves one park.
+## Interesting in the code
+
+- **Layers that stay apart.** The [domain](src/MobileHomes.Domain) has no dependencies, and
+  the application layer does not know about EF Core or HTTP.
+- **Permissions that cannot be forgotten.** Every endpoint needs a policy, and
+  [a test](tests/MobileHomes.Tests/Api/EndpointAuthorizationTests.cs) builds the real app
+  and fails when one is missing.
+- **History instead of overwriting.** A new owner closes the old
+  [occupancy](src/MobileHomes.Domain/Lots) and starts a new one; notes are voided, not deleted.
+- **A demo that cleans up after itself.** It
+  [resets](src/MobileHomes.Infrastructure/Demo/DemoReset.cs) at every start, and refuses to
+  run on a database that is not a demo.
+- **Decisions written down.** Each feature has a short plan in
+  [docs/features](docs/features), and [ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the model.
+
+Built with the help of [Claude Code](https://claude.com/claude-code).
 
 ## Stack
 
@@ -143,6 +181,6 @@ docs/
 ## Status
 
 Built: lots, residents and occupancy history; login and roles; the logbook; documents; the
-spreadsheet import.
-Still to do for the first version: hosting (HTTPS, backups). Until hosting is done, the API does not serve the built
-frontend, so run both as described above.
+spreadsheet import; the online demo.
+Still to do for the first version: hosting for a real park (HTTPS, backups). Until then the
+API does not serve the built frontend, so run both as described above.

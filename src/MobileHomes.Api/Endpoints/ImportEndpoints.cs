@@ -1,3 +1,4 @@
+using MobileHomes.Api.Demo;
 using MobileHomes.Application.Common;
 using MobileHomes.Application.Import;
 using MobileHomes.Application.Users;
@@ -8,7 +9,9 @@ public static class ImportEndpoints
 {
     public static IEndpointRouteBuilder MapImportEndpoints(this IEndpointRouteBuilder app)
     {
-        var import = app.MapGroup("/api/import").WithTags("Import").RequireAuthorization(Policies.CanEdit);
+        var import = app.MapGroup("/api/import").WithTags("Import")
+            .RequireAuthorization(Policies.CanEdit)
+            .WithMetadata(new DisabledInDemo());
 
         import.MapPost("/residents/preview", async (HttpRequest request, ResidentImportService service, CancellationToken ct) =>
         {

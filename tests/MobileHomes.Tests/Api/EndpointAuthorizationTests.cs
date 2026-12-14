@@ -13,12 +13,13 @@ namespace MobileHomes.Tests.Api;
 /// </summary>
 public class EndpointAuthorizationTests
 {
-    private static readonly IReadOnlyList<RouteEndpoint> Endpoints = BuildEndpoints();
+    private static readonly IReadOnlyList<RouteEndpoint> Endpoints = BuildEndpoints(demo: false);
 
-    private static List<RouteEndpoint> BuildEndpoints()
+    private static List<RouteEndpoint> BuildEndpoints(bool demo)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
         builder.Configuration["ConnectionStrings:Default"] = "Host=unused;Database=unused";
+        builder.Configuration["Demo:Enabled"] = demo ? "true" : "false";
         builder.AddMobileHomes();
         var app = builder.Build();
         app.UseMobileHomes();
@@ -56,15 +57,26 @@ public class EndpointAuthorizationTests
     }
 
     [Fact]
-    public void Account_changes_are_disabled_in_the_demo()
+    public void Login_without_a_password_exists_only_in_the_demo()
+    {
+        var added = BuildEndpoints(demo: true).Select(Name).Except(Endpoints.Select(Name));
+
+        Assert.Equal(["POST /api/auth/demo-login"], added);
+        Assert.DoesNotContain(Endpoints, e => e.RoutePattern.RawText!.Contains("demo", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Account_changes_and_uploads_are_disabled_in_the_demo()
     {
         var expected = Endpoints.Where(e =>
             (e.RoutePattern.RawText!.StartsWith("/api/users", StringComparison.Ordinal) && Method(e) != "GET")
-            || e.RoutePattern.RawText == "/api/auth/change-password").Select(Name).Order();
+            || e.RoutePattern.RawText == "/api/auth/change-password"
+            || e.RoutePattern.RawText!.StartsWith("/api/import", StringComparison.Ordinal)
+            || Name(e) == "POST /api/lots/{number:int}/documents").Select(Name).Order();
 
         var disabled = Endpoints.Where(e => e.Metadata.GetMetadata<DisabledInDemo>() is not null).Select(Name).Order().ToList();
 
-        Assert.Equal(6, disabled.Count);
+        Assert.Equal(9, disabled.Count);
         Assert.Equal(expected, disabled);
     }
 

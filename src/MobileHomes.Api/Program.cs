@@ -12,9 +12,9 @@ if (args is ["create-owner", var email, var name, ..])
     return await CreateOwnerCommand.RunAsync(app, email, name);
 }
 
-if (app.Services.GetRequiredService<DemoSettings>() is { Enabled: true } demo)
+if (app.Services.GetRequiredService<DemoSettings>() is { Enabled: true })
 {
-    await DemoMode.PrepareAsync(app, demo); // deletes all data; see DemoReset
+    await DemoMode.PrepareAsync(app); // deletes all data; see DemoReset
 }
 
 app.UseMobileHomes();

@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { api, today, type ImportResult } from '../api'
 import { useCanEdit } from '../authContext'
-import { ErrorMessage, Loading } from '../components/common'
+import { Empty, ErrorMessage, Loading } from '../components/common'
+import { isDemo } from '../demo'
 import { errorText, nl } from '../texts/nl'
 
 const t = nl.import
@@ -10,14 +11,27 @@ const t = nl.import
 /** Owner/Staff: import the resident spreadsheet (CSV), always after a preview. */
 export function ImportPage() {
   const canEdit = useCanEdit()
+  if (!canEdit) return <p>{nl.app.notFound}</p>
+
+  return (
+    <section>
+      <Link to="/bewoners" className="back">
+        {nl.resident.backToList}
+      </Link>
+      <h1>{t.title}</h1>
+      <p className="muted">{t.help}</p>
+      {isDemo ? <Empty>{nl.demo.uploadDisabled}</Empty> : <ImportSteps />}
+    </section>
+  )
+}
+
+function ImportSteps() {
   const [file, setFile] = useState<File>()
   const [startDate, setStartDate] = useState(today())
   const [preview, setPreview] = useState<ImportResult>()
   const [done, setDone] = useState<ImportResult>()
   const [error, setError] = useState<unknown>()
   const [busy, setBusy] = useState(false)
-
-  if (!canEdit) return <p>{nl.app.notFound}</p>
 
   // A preview only counts for the file and date it was made with.
   const reset = () => {
@@ -54,13 +68,7 @@ export function ImportPage() {
   }
 
   return (
-    <section>
-      <Link to="/bewoners" className="back">
-        {nl.resident.backToList}
-      </Link>
-      <h1>{t.title}</h1>
-      <p className="muted">{t.help}</p>
-
+    <>
       <form className="panel" onSubmit={check}>
         <label>
           {t.file}
@@ -123,7 +131,7 @@ export function ImportPage() {
           <ResultDetails result={done} />
         </>
       )}
-    </section>
+    </>
   )
 }
 

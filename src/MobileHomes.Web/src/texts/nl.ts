@@ -25,7 +25,16 @@ export const nl = {
     startingHelp: 'Je hoeft niets te doen; de pagina gaat vanzelf verder.',
     failed: 'De demo start op dit moment niet.',
     retry: 'Opnieuw proberen',
-    loginHelp: 'Het wachtwoord staat in de e-mail met de link naar deze demo.',
+    choose: 'Bekijk de demo',
+    asOwner: 'Bekijk als eigenaar',
+    asOwnerHelp: 'Ziet alles en kan alles wijzigen.',
+    asHelper: 'Bekijk als hulp',
+    asHelperHelp: 'Leest mee, behalve vertrouwelijke documenten, en schrijft notities.',
+    uploadDisabled: 'Uploaden is uitgeschakeld in de demo.',
+    // Visitors from GitHub may not read Dutch.
+    english:
+      'Demo of an office app for a mobile home park. All data is made up and wiped regularly. The app itself is in Dutch: “eigenaar” is the owner, “hulp” a helper with fewer rights.',
+    startingEnglish: 'The free demo server is waking up. This takes about a minute.',
   },
   nav: {
     lots: 'Standplaatsen',

@@ -347,10 +347,13 @@ at the top. Use those variables and the existing classes instead of new values.
 1. Before accepting requests, `DemoReset` applies migrations and **deletes all data**,
    and `DemoSeeder` adds made-up data. `DemoReset` refuses a database whose name does
    not end in `_demo`, and demo mode always uses its own temporary documents folder.
-2. Endpoints marked `DisabledInDemo` (account changes) answer 403 `demo.disabled`. A
-   login limit for all visitors together replaces the account lockout.
-3. A website built with `VITE_DEMO=true` shows a waiting screen (`DemoGate`) until
-   `/api/health` answers, because the free server sleeps.
+2. Visitors log in with a button: `POST /api/auth/demo-login` with a role, no password.
+   The endpoint is only registered in demo mode, so the real app does not have it. The
+   demo accounts get a random password at every start.
+3. Endpoints marked `DisabledInDemo` (account changes, uploads, import) answer 403
+   `demo.disabled`. A login limit for all visitors together replaces the account lockout.
+4. A website built with `VITE_DEMO=true` shows those buttons, and a waiting screen
+   (`DemoGate`) until `/api/health` answers, because the free server sleeps.
 
 ## Decisions
 - **Architecture: Clean Architecture** (kept from the scaffold). Compared with
