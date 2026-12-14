@@ -100,8 +100,8 @@ After that, Render updates the demo whenever something is merged into `main`.
   visitor data gone after a restart, a normal database refused.
 - Checked on the live site (2026-12-13): the Docker image builds, the API starts on the
   Neon database, the website reaches the API, direct links open, and data without login
-  is refused (401). Not recorded yet: both logins, an upload, and waking up after 15
-  idle minutes on the live site.
+  is refused (401). Both logins were checked with feature 008. Not recorded yet: waking
+  up after 15 idle minutes on the live site.
 
 ## Limits to know about
 - Free plans can change or stop, and have monthly limits. If a limit is reached, the

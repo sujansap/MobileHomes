@@ -1,6 +1,6 @@
 # 008 – Demo buttons and README
 
-Status: implemented (2026-12-14), not on the live demo yet
+Status: implemented (2026-12-14), on the live demo since 2026-12-14
 
 ## Goal
 Anyone who finds the project on GitHub can try the online demo with one click, without a
@@ -65,7 +65,9 @@ None. No migration and no new packages.
 - The 2 MB upload limit of the demo is gone, because nothing can be uploaded there.
 - Checked in headless Chrome with a temporary PostgreSQL server: both buttons, the Helper's
   limits, uploads refused on screen and by direct request, the login limit, and the normal
-  app with its login, upload and import forms. Not checked yet: the live demo.
+  app with its login, upload and import forms.
+- Checked on the live demo (2026-12-14): both buttons, the Helper's limits, example
+  documents open, uploads refused. Not checked: waking up after 15 idle minutes.
 
 ## Known limits
 - Visitors share the data and can type anything in notes and names. It disappears at the
