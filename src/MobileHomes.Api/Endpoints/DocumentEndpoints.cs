@@ -1,4 +1,5 @@
 using Microsoft.Net.Http.Headers;
+using MobileHomes.Api.Demo;
 using MobileHomes.Application.Common;
 using MobileHomes.Application.Documents;
 using MobileHomes.Application.Users;
@@ -34,7 +35,8 @@ public static class DocumentEndpoints
             return Results.Created($"/api/documents/{document.Id}", document);
         })
             .WithTags("Documents")
-            .RequireAuthorization(Policies.CanEdit);
+            .RequireAuthorization(Policies.CanEdit)
+            .WithMetadata(new DisabledInDemo());
 
         app.MapGet("/api/residents/{id:guid}/documents", (Guid id, DocumentService service, CancellationToken ct) =>
             service.ListForResidentAsync(id, ct))

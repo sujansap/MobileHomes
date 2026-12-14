@@ -968,8 +968,17 @@ ul.documents .panel {
   border: none;
 }
 
-.welcome button.primary {
+.welcome .panel button {
   width: 100%;
+}
+
+.welcome .panel button + p {
+  margin-top: var(--s1);
+}
+
+.demo-english {
+  padding-top: var(--s3);
+  border-top: 1px solid var(--border);
 }
 
 .narrow-section {

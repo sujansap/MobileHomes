@@ -64,6 +64,9 @@ export function DemoGate({ children }: { children: ReactNode }) {
             <div className="spinner" aria-hidden="true" />
             <p>{t.starting}</p>
             <p className="muted">{t.startingHelp}</p>
+            <p className="muted" lang="en">
+              {t.startingEnglish}
+            </p>
           </div>
         </Welcome>
       )}

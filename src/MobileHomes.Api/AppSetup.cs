@@ -30,9 +30,7 @@ public static class AppSetup
             : Path.GetFullPath(
                 builder.Configuration["FileStorage:RootPath"] ?? Path.Combine("App_Data", "files"),
                 builder.Environment.ContentRootPath);
-        var maxFileSizeMb = demo.Enabled
-            ? DemoSettings.MaxFileSizeMb
-            : builder.Configuration.GetValue("Documents:MaxFileSizeMb", DocumentSettings.DefaultMaxFileSizeMb);
+        var maxFileSizeMb = builder.Configuration.GetValue("Documents:MaxFileSizeMb", DocumentSettings.DefaultMaxFileSizeMb);
 
         builder.Services.AddInfrastructure(connectionString, fileRoot);
         builder.Services.AddSingleton(demo);

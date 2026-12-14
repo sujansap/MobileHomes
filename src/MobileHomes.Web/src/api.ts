@@ -298,6 +298,8 @@ export const api = {
   auth: {
     login: (email: string, password: string, rememberMe: boolean) =>
       request<CurrentUser>('POST', '/auth/login', { email, password, rememberMe }),
+    /** Online demo only; the real API does not have this endpoint. */
+    demoLogin: (role: 'Owner' | 'Helper') => request<CurrentUser>('POST', '/auth/demo-login', { role }),
     logout: () => request<void>('POST', '/auth/logout'),
     me: () => request<CurrentUser>('GET', '/auth/me'),
     changePassword: (currentPassword: string, newPassword: string) =>
